@@ -1,0 +1,22 @@
+name: Assemble release asset
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reassemble installer from chunks and replace assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v1.1.0 --repo hidooch980/molido-releases --pattern 'molido-store-setup-1.1.0.exe.part*' --dir parts
+          cat parts/molido-store-setup-1.1.0.exe.part00 parts/molido-store-setup-1.1.0.exe.part01 parts/molido-store-setup-1.1.0.exe.part02 > molido-store-setup-1.1.0.exe
+          ls -l molido-store-setup-1.1.0.exe
+          test "$(stat -c%s molido-store-setup-1.1.0.exe)" = "196024080"
+          gh release upload v1.1.0 molido-store-setup-1.1.0.exe --repo hidooch980/molido-releases --clobber
+          gh release delete-asset v1.1.0 molido-store-setup-1.1.0.exe.part00 --repo hidooch980/molido-releases --yes
+          gh release delete-asset v1.1.0 molido-store-setup-1.1.0.exe.part01 --repo hidooch980/molido-releases --yes
+          gh release delete-asset v1.1.0 molido-store-setup-1.1.0.exe.part02 --repo hidooch980/molido-releases --yes
