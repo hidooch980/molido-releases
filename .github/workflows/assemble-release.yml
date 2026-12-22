@@ -7,40 +7,17 @@ jobs:
   assemble:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Print asset sizes and update installer manifest for 2.11.0
+      - name: Reassemble Win7 installer from chunks and replace assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/hidooch980/molido-releases/releases/tags/v2.11.0 --jq '.assets[] | [.name, (.size|tostring), .digest] | @tsv'
-          gh api repos/hidooch980/molido-releases/releases/tags/v2.11.0-win7.1 --jq '.assets[] | [.name, (.size|tostring), .digest] | @tsv'
-          SIZE=$(gh api repos/hidooch980/molido-releases/releases/tags/v2.11.0 --jq '.assets[] | select(.name=="molido-store-setup-2.11.0.exe") | .size')
-          echo "MAIN_SIZE=$SIZE"
-          SIZE="$SIZE" python3 - <<'PY'
-          import json, os
-          with open('molido-installer-manifest.json', encoding='utf-8') as f:
-              m = json.load(f)
-          m['version'] = '2.11.0'
-          m['url'] = 'https://github.com/hidooch980/molido-releases/releases/download/v2.11.0/molido-store-setup-2.11.0.exe'
-          m['sha256'] = '45cd20b3f60cc206e24c79c752a6c0c95ac94332b6b36c3e49a9b87eec69f9c3'
-          m['sizeBytes'] = int(os.environ['SIZE'])
-          m['win7'] = {
-              'version': '2.11.0-win7.1',
-              'url': 'https://github.com/hidooch980/molido-releases/releases/download/v2.11.0-win7.1/molido-store-win7-setup-2.11.0-win7.1.exe',
-              'sha256': '5e580fd5e2732bca6a87d0a489860830fac16218b4a1415300fe5720a9cfbb7a',
-              'sizeBytes': 198163608,
-          }
-          with open('molido-installer-manifest.json', 'w', encoding='utf-8') as f:
-              json.dump(m, f, ensure_ascii=False, indent=2)
-              f.write('\n')
-          print(json.dumps(m, ensure_ascii=False, indent=2))
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add molido-installer-manifest.json
-          git commit -m "Update installer manifest to Store 2.11.0 and Win7 2.11.0-win7.1"
-          for attempt in 1 2 3; do
-            if git push; then break; fi
-            git pull --rebase origin main
-          done
+          gh release download v2.11.0-win7.1 --repo hidooch980/molido-releases --pattern 'molido-store-win7-setup-2.11.0-win7.1.exe.part*' --dir parts
+          cat parts/molido-store-win7-setup-2.11.0-win7.1.exe.part00 parts/molido-store-win7-setup-2.11.0-win7.1.exe.part01 parts/molido-store-win7-setup-2.11.0-win7.1.exe.part02 > molido-store-win7-setup-2.11.0-win7.1.exe
+          ls -l molido-store-win7-setup-2.11.0-win7.1.exe
+          test "$(stat -c%s molido-store-win7-setup-2.11.0-win7.1.exe)" = "198163608"
+          echo "5e580fd5e2732bca6a87d0a489860830fac16218b4a1415300fe5720a9cfbb7a  molido-store-win7-setup-2.11.0-win7.1.exe" | sha256sum -c -
+          gh release upload v2.11.0-win7.1 molido-store-win7-setup-2.11.0-win7.1.exe --repo hidooch980/molido-releases --clobber
+          gh release delete-asset v2.11.0-win7.1 molido-store-win7-setup-2.11.0-win7.1.exe.part00 --repo hidooch980/molido-releases --yes
+          gh release delete-asset v2.11.0-win7.1 molido-store-win7-setup-2.11.0-win7.1.exe.part01 --repo hidooch980/molido-releases --yes
+          gh release delete-asset v2.11.0-win7.1 molido-store-win7-setup-2.11.0-win7.1.exe.part02 --repo hidooch980/molido-releases --yes
