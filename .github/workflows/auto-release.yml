@@ -141,6 +141,7 @@ jobs:
     timeout-minutes: 90
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      GH_TOKEN: ${{ github.token }}
       CHECKPOINT_DISABLE: "1"
       DATABASE_URL: postgresql://molido:molido@localhost:5432/molido?schema=public
       JWT_SECRET: ci-placeholder-secret-not-for-production-0123456789
