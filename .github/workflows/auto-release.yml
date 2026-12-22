@@ -212,7 +212,7 @@ jobs:
           $actual = (Get-FileHash -Algorithm SHA256 source/desktop/vendor/postgresql-win.zip).Hash.ToLower()
           if ($actual -ne $expected) { throw "PostgreSQL zip SHA256 mismatch" }
           Write-Host "PostgreSQL archive verified"
-          Expand-Archive -Path source/desktop/vendor/postgresql-win.zip -DestinationPath source/desktop/vendor -Force
+          Expand-Archive -Path source/desktop/vendor/postgresql-win.zip -DestinationPath source/desktop/vendor/pgsql -Force
 
       - name: Build unsigned NSIS installer (auto-update assets)
         working-directory: source/desktop
