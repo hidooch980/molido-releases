@@ -1,0 +1,400 @@
+name: Auto release MOLIDO Store
+
+# Fully automatic release pipeline, same route as MOLIDO Restaurant.
+# Source stays PRIVATE (hidooch980/MOLIDO_RETAIL_SUPERMARKET). This public
+# releases repo only builds and publishes the installer, so GitHub Actions
+# minutes are free and the private-repo billing limit does not block builds.
+# One-time setup (owner only, never in chat): add repo secret SOURCE_TOKEN =
+# fine-grained PAT with Contents: Read-only on MOLIDO_RETAIL_SUPERMARKET only.
+# No pull_request trigger: secrets must never reach fork code.
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/auto-release.yml"
+      - ".release-trigger"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Build even if source did not change"
+        type: boolean
+        default: false
+      guide_only:
+        description: "Rebuild guide only for latest version, no new release"
+        type: boolean
+        default: false
+      source_ref:
+        description: "Private source branch/ref to build"
+        type: string
+        default: "wave-18-2.6.0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Check source and run tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+      guide: ${{ steps.decide.outputs.guide }}
+      version: ${{ steps.decide.outputs.version }}
+      source_sha: ${{ steps.decide.outputs.source_sha }}
+    env:
+      DATABASE_URL: postgresql://molido:molido@localhost:5432/molido?schema=public
+      JWT_SECRET: ci-placeholder-secret-not-for-production-0123456789
+      NODE_ENV: test
+      CHECKPOINT_DISABLE: "1"
+    steps:
+      - name: Checkout releases repo
+        uses: actions/checkout@v4
+        with:
+          path: releases
+
+      - name: Check SOURCE_TOKEN presence
+        id: secret
+        env:
+          SOURCE_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+        run: |
+          if [ -n "$SOURCE_TOKEN" ]; then echo "present=true" >> "$GITHUB_OUTPUT";
+          elif [ "${{ github.event_name }}" = "schedule" ]; then echo "present=false" >> "$GITHUB_OUTPUT";
+          else
+            echo "::error::Secret SOURCE_TOKEN is not set. Owner one-time setup: fine-grained PAT, Contents read-only on MOLIDO_RETAIL_SUPERMARKET only, saved as SOURCE_TOKEN in this repo (molido-releases)."
+            exit 1
+          fi
+
+      - name: Checkout private source (read-only token)
+        if: steps.secret.outputs.present == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: ${{ inputs.source_ref || 'wave-18-2.6.0' }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: source
+          persist-credentials: false
+
+      - name: Decide whether to build and which version
+        id: decide
+        if: steps.secret.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+          GUIDE_ONLY: ${{ inputs.guide_only }}
+        run: |
+          set -euo pipefail
+          cd source
+          SHA="$(git rev-parse HEAD)"
+          SRC_VERSION="$(node -p "require('./desktop/package.json').version")"
+          cd ../releases
+          LAST_SHA="$(node -p "try{require('./.release-state.json').lastBuiltSha||''}catch(e){''}")"
+          LATEST_TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || echo v0.0.0)"
+          LATEST_VERSION="${LATEST_TAG#v}"
+          VERSION="$(node -e "
+            const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]-y[i];}return 0;};
+            const src='$SRC_VERSION', latest='$LATEST_VERSION';
+            if (cmp(src, latest) > 0) console.log(src);
+            else { const p=latest.split('.').map(Number); p[2]++; console.log(p.join('.')); }
+          ")"
+          BUILD=false
+          if [ "$GUIDE_ONLY" = "true" ]; then VERSION="$LATEST_VERSION"; fi
+          GUIDE=false
+          if [ "$GUIDE_ONLY" = "true" ]; then GUIDE=true; elif [ "$SHA" != "$LAST_SHA" ] || [ "$FORCE" = "true" ]; then BUILD=true; GUIDE=true; fi
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "guide=$GUIDE" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Source changed: $([ "$SHA" != "$LAST_SHA" ] && echo yes || echo no); next version: $VERSION; build: $BUILD"
+
+      - name: Skip notice when secret is missing (scheduled run)
+        if: steps.secret.outputs.present != 'true'
+        run: echo "::warning::SOURCE_TOKEN secret not set yet; automatic release is waiting for the one-time owner setup. Nothing built."
+
+      - uses: pnpm/action-setup@v4
+        if: steps.decide.outputs.build == 'true'
+        with:
+          package_json_file: source/package.json
+
+      - uses: actions/setup-node@v4
+        if: steps.decide.outputs.build == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+
+      - name: Install, build packages/API/web and run unit tests
+        if: steps.decide.outputs.build == 'true'
+        working-directory: source
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @molido/contracts --filter @molido/iam-domain --filter @molido/ordering-domain --filter @molido/ui build
+          pnpm --filter @molido/api prisma:generate
+          pnpm --filter @molido/api build
+          pnpm --filter @molido/web build
+          pnpm --filter @molido/api test
+          pnpm --filter @molido/web test
+          cd desktop && npm install --ignore-scripts --no-audit --no-fund && npm test
+
+  build-publish:
+    name: Build installer and publish release
+    needs: verify
+    if: needs.verify.outputs.build == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      GH_TOKEN: ${{ github.token }}
+      CHECKPOINT_DISABLE: "1"
+      DATABASE_URL: postgresql://molido:molido@localhost:5432/molido?schema=public
+      JWT_SECRET: ci-placeholder-secret-not-for-production-0123456789
+      VERSION: ${{ needs.verify.outputs.version }}
+      SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
+    steps:
+      - name: Checkout releases repo
+        uses: actions/checkout@v4
+        with:
+          path: releases
+
+      - name: Checkout private source (read-only token)
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: ${{ needs.verify.outputs.source_sha }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: source
+          persist-credentials: false
+
+      # Windows filesystems are case-insensitive: Wave10.tsx and wave10.ts
+      # (waves 10-18) collide at checkout. Restore both blobs from git
+      # objects under non-colliding names and fix App.tsx imports, in the
+      # runner only; the private source is not modified.
+      - name: Fix Wave panel filename case collisions (runner only)
+        shell: pwsh
+        working-directory: source
+        run: |
+          foreach ($n in 10..18) {
+            $panel = "apps/web/src/Wave${n}Panel.tsx"
+            git show "HEAD:apps/web/src/Wave${n}.tsx" | Out-File -Encoding utf8 $panel
+            git show "HEAD:apps/web/src/wave${n}.ts" | Out-File -Encoding utf8 "apps/web/src/wave${n}.ts"
+            Remove-Item -Force "apps/web/src/Wave${n}.tsx" -ErrorAction SilentlyContinue
+          }
+          $app = Get-Content apps/web/src/App.tsx -Raw
+          foreach ($n in 10..18) { $app = $app.Replace("./Wave${n}'", "./Wave${n}Panel'") }
+          Set-Content apps/web/src/App.tsx $app -Encoding utf8
+          Write-Host "Wave panel filenames fixed for Windows build"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: source/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+
+      - name: Stamp release version
+        shell: pwsh
+        run: |
+          node -e "const fs=require('fs');const p='source/desktop/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version=process.env.VERSION;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
+          Write-Host "Building version $env:VERSION"
+
+      - name: Install workspace dependencies
+        working-directory: source
+        run: pnpm install --frozen-lockfile
+
+      # Bundled PostgreSQL is not committed (large binary). Fetch the
+      # official EnterpriseDB Windows x64 binaries and verify SHA-256.
+      - name: Download PostgreSQL 16 Windows binaries (EDB, checksum-verified)
+        shell: pwsh
+        run: |
+          $url = "https://get.enterprisedb.com/postgresql/postgresql-16.15-1-windows-x64-binaries.zip"
+          New-Item -ItemType Directory -Force source/desktop/vendor | Out-Null
+          Invoke-WebRequest -Uri $url -OutFile source/desktop/vendor/postgresql-win.zip
+          $expected = "25e6fcdfb8caec38691bf461125e7564508760666f7b8e5dc6a5f0818f58f81e"
+          $actual = (Get-FileHash -Algorithm SHA256 source/desktop/vendor/postgresql-win.zip).Hash.ToLower()
+          if ($actual -ne $expected) { throw "PostgreSQL zip SHA256 mismatch" }
+          Write-Host "PostgreSQL archive verified"
+          Expand-Archive -Path source/desktop/vendor/postgresql-win.zip -DestinationPath source/desktop/vendor/pgsql -Force
+
+      - name: Build unsigned NSIS installer (auto-update assets)
+        working-directory: source/desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist
+
+      - name: Verify exe, latest.yml and blockmap
+        shell: pwsh
+        run: |
+          $exe = "source\desktop\release\molido-store-setup-$env:VERSION.exe"
+          if (-not (Test-Path $exe)) { throw "Installer exe not produced" }
+          if (-not (Test-Path "source\desktop\release\latest.yml")) { throw "latest.yml not produced" }
+          if (-not (Test-Path "$exe.blockmap")) { throw "blockmap not produced" }
+          $latest = Get-Content "source\desktop\release\latest.yml" -Raw
+          if ($latest -notmatch [regex]::Escape($env:VERSION)) { throw "latest.yml version mismatch" }
+          $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
+          "EXE_SHA256=$hash" | Out-File -Append $env:GITHUB_ENV
+          Write-Host "Installer ready: $exe SHA256=$hash"
+
+      - name: Publish GitHub release with auto-update assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = @"
+          # مولیدو فروشگاه $env:VERSION
+
+          نصب ویندوزی مولیدو فروشگاه: صندوق، انبار و انبارگردانی، خرید و تأمین‌کننده، حسابداری، باشگاه مشتریان و برنامه مشتریان، با به‌روزرسانی خودکار و پشتیبانی راست‌چین.
+
+          - دانلود: molido-store-setup-$env:VERSION.exe
+          - SHA256: $env:EXE_SHA256
+          - به‌روزرسانی خودکار فعال است؛ برنامه نسخه تازه را بررسی می‌کند و با تأیید شما دانلود و نصب می‌کند و پیش از نصب پشتیبان می‌گیرد.
+          - نصاب فعلاً بدون امضای دیجیتال است؛ اگر ویندوز هشدار SmartScreen نشان داد، More info و سپس Run anyway را انتخاب کنید.
+          - اتصال واقعی کارتخوان بانکی، درگاه پرداخت، سامانه مودیان و پیامک به قرارداد هر فروشگاه نیاز دارد و تا آن زمان آماده‌اتصال است.
+          "@
+          $notes | Out-File -Encoding utf8 release-notes.md
+          $exe = "source\desktop\release\molido-store-setup-$env:VERSION.exe"
+          gh release view "v$env:VERSION" --repo "$env:GITHUB_REPOSITORY" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "v$env:VERSION" $exe "$exe.blockmap" "source\desktop\release\latest.yml" --repo "$env:GITHUB_REPOSITORY" --clobber
+            gh release edit "v$env:VERSION" --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes.md --latest
+          } else {
+            gh release create "v$env:VERSION" $exe "$exe.blockmap" "source\desktop\release\latest.yml" --repo "$env:GITHUB_REPOSITORY" --title "MOLIDO Store $env:VERSION" --notes-file release-notes.md --latest
+          }
+
+      - name: Update website download button and release state
+        shell: pwsh
+        run: |
+          node -e "
+          const fs=require('fs');
+          const v=process.env.VERSION;
+          const url='https://github.com/hidooch980/molido-releases/releases/download/v'+v+'/molido-store-setup-'+v+'.exe';
+          let html=fs.readFileSync('releases/docs/index.html','utf8');
+          html=html.replace(/https:\/\/github\.com\/hidooch980\/molido-releases\/releases\/download\/v[0-9.]+\/molido-store-setup-[0-9.]+\.exe/g, url);
+          const fa=v.replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+          html=html.replace(/دانلود مستقیم مولیدو فروشگاه — نسخه [۰-۹.]+/g, 'دانلود مستقیم مولیدو فروشگاه — نسخه '+fa);
+          let done=false;
+          html=html.replace(/نسخه عمومی فعلی: [۰-۹.]+/g, m=>{ if(done) return m; done=true; return 'نسخه عمومی فعلی: '+fa; });
+          fs.writeFileSync('releases/docs/index.html', html);
+          fs.writeFileSync('releases/.release-state.json', JSON.stringify({lastBuiltSha:process.env.SOURCE_SHA, version:v}, null, 2)+'\n');
+          "
+          cd releases
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html .release-state.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "Release $env:VERSION: direct download link and state"
+            # Guide job pushes to main in parallel; rebase onto latest main
+            # and retry so a concurrent guide commit cannot reject this push
+            # (that race previously left release state stale and duplicated
+            # a release). Same guard the guide job already uses.
+            $pushed = $false
+            foreach ($attempt in 1..5) {
+              git pull --rebase origin main
+              if ($LASTEXITCODE -eq 0) {
+                git push
+                if ($LASTEXITCODE -eq 0) { $pushed = $true; break }
+              } else {
+                git rebase --abort
+              }
+              Start-Sleep -Seconds (5 * $attempt)
+            }
+            if (-not $pushed) { throw "Pushing release state failed after 5 attempts" }
+          }
+
+  guide:
+    name: Regenerate Persian guide from real app pages
+    needs: verify
+    if: needs.verify.outputs.guide == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: molido
+          POSTGRES_PASSWORD: molido
+          POSTGRES_DB: molido_guide
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U molido" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://molido:molido@localhost:5432/molido_guide?schema=public
+      JWT_SECRET: ci-placeholder-secret-not-for-production-0123456789
+      NODE_ENV: development
+      VERSION: ${{ needs.verify.outputs.version }}
+      CHECKPOINT_DISABLE: "1"
+    steps:
+      - name: Checkout releases repo
+        uses: actions/checkout@v4
+        with:
+          path: releases
+      - name: Checkout private source (read-only token)
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: ${{ needs.verify.outputs.source_sha }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: source
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: source/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+      - name: Build API and web, apply migrations, seed sample data
+        working-directory: source
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @molido/contracts --filter @molido/iam-domain --filter @molido/ordering-domain --filter @molido/ui build
+          pnpm --filter @molido/api prisma:generate
+          pnpm --filter @molido/api build
+          pnpm --filter @molido/web exec vite build
+          export PGPASSWORD=molido
+          for d in $(ls apps/api/prisma/migrations | sort); do
+            if [ -f "apps/api/prisma/migrations/$d/migration.sql" ]; then
+              psql -h localhost -U molido -d molido_guide -v ON_ERROR_STOP=1 -q -f "apps/api/prisma/migrations/$d/migration.sql"
+            fi
+          done
+          cd apps/api && node --experimental-strip-types prisma/seed.ts
+      - name: Start API and web, capture every tab, build HTML and PDF guide
+        run: |
+          cd source/apps/api && API_PORT=3300 nohup node dist/main.js > /tmp/guide-api.log 2>&1 &
+          cd "$GITHUB_WORKSPACE"
+          GUIDE_WEB_DIST=source/apps/web/dist nohup node releases/guide/serve.mjs > /tmp/guide-web.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3300/health && break || sleep 2; done
+          curl -sf http://127.0.0.1:3302/ > /dev/null
+          cd releases/guide && npm init -y > /dev/null && npm install --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          cd "$GITHUB_WORKSPACE"
+          GUIDE_SOURCE_DIR=source GUIDE_SHOTS_DIR=guide-shots node releases/guide/capture.mjs
+          pip install --quiet pillow
+          mkdir -p /tmp/guide-fonts
+          curl -sfL -o /tmp/guide-fonts/Vazirmatn-Regular.woff2 https://github.com/rastikerdar/vazirmatn/raw/master/fonts/webfonts/Vazirmatn-Regular.woff2
+          curl -sfL -o /tmp/guide-fonts/Vazirmatn-Bold.woff2 https://github.com/rastikerdar/vazirmatn/raw/master/fonts/webfonts/Vazirmatn-Bold.woff2
+          GUIDE_FONT_DIR=/tmp/guide-fonts python3 releases/guide/build_guide.py guide-shots releases/guide/guide-tabs.json "$VERSION" releases/docs/molido-store-guide-fa.html
+          node releases/guide/print-pdf.mjs "$GITHUB_WORKSPACE/releases/docs/molido-store-guide-fa.html" "$GITHUB_WORKSPACE/releases/docs/molido-store-guide-fa.pdf"
+          ls -lh releases/docs/molido-store-guide-fa.html releases/docs/molido-store-guide-fa.pdf
+      - name: Publish updated guide with this release
+        working-directory: releases
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/molido-store-guide-fa.html docs/molido-store-guide-fa.pdf
+          git diff --cached --quiet && echo "Guide unchanged" || {
+            git commit -m "Guide $VERSION: screenshots and text regenerated from real app pages"
+            git pull --rebase origin main
+            git push
+          }
