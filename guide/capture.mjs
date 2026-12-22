@@ -27,8 +27,8 @@ console.log('tabs', tabs.length);
 let browser, page;
 async function launch() {
   browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
-  page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
-  await page.addInitScript(() => { try { localStorage.setItem('molido.retail-theme', 'soft'); } catch {} });
+  page = await browser.newPage({ viewport: { width: 1440, height: 1050 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  await page.addInitScript(() => { try { localStorage.setItem('molido.retail-theme', 'soft'); localStorage.setItem('molido.hardwareSetup.done.v1', '1'); } catch {} });
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForSelector('#email', { timeout: 90000 });
   await page.waitForTimeout(600);
@@ -58,6 +58,10 @@ for (const [i, t] of tabs.entries()) {
       await page.waitForTimeout(1300);
       const later = page.getByRole('button', { name: /بعداً انتخاب می‌کنم/ }).first();
       if (await later.count() && await later.isVisible().catch(() => false)) { await later.click(); await page.waitForTimeout(500); }
+      const hw = page.getByRole('button', { name: /بعداً انجام می‌دهم/ }).first();
+      if (await hw.count() && await hw.isVisible().catch(() => false)) { await hw.click(); await page.waitForTimeout(500); }
+      await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, .content, .page').forEach((el) => { el.scrollTop = 0; }); });
+      await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(OUT, name), timeout: 20000, animations: 'disabled' });
       results.push({ ...t, file: name }); done = true; console.log('OK', t.tab);
     } catch (e) {
