@@ -129,6 +129,13 @@ jobs:
           cache: pnpm
           cache-dependency-path: source/pnpm-lock.yaml
 
+      - name: Fix Wave panel filenames for Linux build (runner only)
+        if: steps.decide.outputs.build == 'true'
+        working-directory: source
+        run: |
+          for n in $(seq 10 18); do cp "apps/web/src/Wave${n}.tsx" "apps/web/src/Wave${n}Panel.tsx"; done
+          sed -i -E "s#from './Wave([0-9]+)'#from './Wave\1Panel'#g" apps/web/src/App.tsx
+
       - name: Install, build packages/API/web and run unit tests
         if: steps.decide.outputs.build == 'true'
         working-directory: source
@@ -354,6 +361,11 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: source/pnpm-lock.yaml
+      - name: Fix Wave panel filenames for Linux guide build (runner only)
+        working-directory: source
+        run: |
+          for n in $(seq 10 18); do cp "apps/web/src/Wave${n}.tsx" "apps/web/src/Wave${n}Panel.tsx"; done
+          sed -i -E "s#from './Wave([0-9]+)'#from './Wave\1Panel'#g" apps/web/src/App.tsx
       - name: Build API and web, apply migrations, seed sample data
         working-directory: source
         run: |
