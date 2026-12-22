@@ -22,6 +22,10 @@ on:
         description: "Build even if source did not change"
         type: boolean
         default: false
+      guide_only:
+        description: "Rebuild guide only for latest version, no new release"
+        type: boolean
+        default: false
       source_ref:
         description: "Private source branch/ref to build"
         type: string
@@ -41,6 +45,7 @@ jobs:
     timeout-minutes: 60
     outputs:
       build: ${{ steps.decide.outputs.build }}
+      guide: ${{ steps.decide.outputs.guide }}
       version: ${{ steps.decide.outputs.version }}
       source_sha: ${{ steps.decide.outputs.source_sha }}
     env:
@@ -82,6 +87,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force }}
+          GUIDE_ONLY: ${{ inputs.guide_only }}
         run: |
           set -euo pipefail
           cd source
@@ -98,8 +104,11 @@ jobs:
             else { const p=latest.split('.').map(Number); p[2]++; console.log(p.join('.')); }
           ")"
           BUILD=false
-          if [ "$SHA" != "$LAST_SHA" ] || [ "$FORCE" = "true" ]; then BUILD=true; fi
+          if [ "$GUIDE_ONLY" = "true" ]; then VERSION="$LATEST_VERSION"; fi
+          GUIDE=false
+          if [ "$GUIDE_ONLY" = "true" ]; then GUIDE=true; elif [ "$SHA" != "$LAST_SHA" ] || [ "$FORCE" = "true" ]; then BUILD=true; GUIDE=true; fi
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "guide=$GUIDE" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "source_sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "Source changed: $([ "$SHA" != "$LAST_SHA" ] && echo yes || echo no); next version: $VERSION; build: $BUILD"
@@ -289,7 +298,7 @@ jobs:
   guide:
     name: Regenerate Persian guide from real app pages
     needs: verify
-    if: needs.verify.outputs.build == 'true'
+    if: needs.verify.outputs.guide == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
