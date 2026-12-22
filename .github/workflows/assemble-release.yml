@@ -12,12 +12,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download v2.6.0-win7.1 --repo hidooch980/molido-releases --pattern 'molido-store-win7-setup-2.6.0-win7.1.exe.part*' --dir parts
-          cat parts/molido-store-win7-setup-2.6.0-win7.1.exe.part00 parts/molido-store-win7-setup-2.6.0-win7.1.exe.part01 parts/molido-store-win7-setup-2.6.0-win7.1.exe.part02 > molido-store-win7-setup-2.6.0-win7.1.exe
-          ls -l molido-store-win7-setup-2.6.0-win7.1.exe
-          test "$(stat -c%s molido-store-win7-setup-2.6.0-win7.1.exe)" = "190889041"
-          echo "d9090fcf0d0c941d35fab2eedebe3982df8c5a4aecf98b9a16b6f7f1f19b75a3  molido-store-win7-setup-2.6.0-win7.1.exe" | sha256sum -c -
-          gh release upload v2.6.0-win7.1 molido-store-win7-setup-2.6.0-win7.1.exe --repo hidooch980/molido-releases --clobber
-          gh release delete-asset v2.6.0-win7.1 molido-store-win7-setup-2.6.0-win7.1.exe.part00 --repo hidooch980/molido-releases --yes
-          gh release delete-asset v2.6.0-win7.1 molido-store-win7-setup-2.6.0-win7.1.exe.part01 --repo hidooch980/molido-releases --yes
-          gh release delete-asset v2.6.0-win7.1 molido-store-win7-setup-2.6.0-win7.1.exe.part02 --repo hidooch980/molido-releases --yes
+          gh release download v2.6.0-win7.2 --repo hidooch980/molido-releases --pattern 'molido-store-win7-setup-2.6.0-win7.2.exe.part*' --dir parts
+          cat parts/molido-store-win7-setup-2.6.0-win7.2.exe.part00 parts/molido-store-win7-setup-2.6.0-win7.2.exe.part01 parts/molido-store-win7-setup-2.6.0-win7.2.exe.part02 > molido-store-win7-setup-2.6.0-win7.2.exe
+          ls -l molido-store-win7-setup-2.6.0-win7.2.exe
+          test "$(stat -c%s molido-store-win7-setup-2.6.0-win7.2.exe)" = "190889564"
+          echo "184ccb7bd7c4901760e6374c7dc0e8cdb228a67c162e3754ec8967e508942c0f  molido-store-win7-setup-2.6.0-win7.2.exe" | sha256sum -c -
+          gh release upload v2.6.0-win7.2 molido-store-win7-setup-2.6.0-win7.2.exe --repo hidooch980/molido-releases --clobber
+          gh release delete-asset v2.6.0-win7.2 molido-store-win7-setup-2.6.0-win7.2.exe.part00 --repo hidooch980/molido-releases --yes
+          gh release delete-asset v2.6.0-win7.2 molido-store-win7-setup-2.6.0-win7.2.exe.part01 --repo hidooch980/molido-releases --yes
+          gh release delete-asset v2.6.0-win7.2 molido-store-win7-setup-2.6.0-win7.2.exe.part02 --repo hidooch980/molido-releases --yes
