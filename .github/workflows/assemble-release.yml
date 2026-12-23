@@ -12,12 +12,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download v2.30.0-win7.1 --repo hidooch980/molido-releases --pattern 'part*' --dir parts
-          cat parts/part00 parts/part01 parts/part02 > molido-store-win7-setup-2.30.0-win7.1.exe
-          ls -l molido-store-win7-setup-2.30.0-win7.1.exe
-          test "$(stat -c%s molido-store-win7-setup-2.30.0-win7.1.exe)" = "198516831"
-          echo "c76eed39c20a65cec991121a33a866e68d2ba860e34358fc91a0332bcf7f340b  molido-store-win7-setup-2.30.0-win7.1.exe" | sha256sum -c -
-          gh release upload v2.30.0-win7.1 molido-store-win7-setup-2.30.0-win7.1.exe --repo hidooch980/molido-releases --clobber
-          gh release delete-asset v2.30.0-win7.1 part00 --repo hidooch980/molido-releases --yes
-          gh release delete-asset v2.30.0-win7.1 part01 --repo hidooch980/molido-releases --yes
-          gh release delete-asset v2.30.0-win7.1 part02 --repo hidooch980/molido-releases --yes
+          gh release download v2.38.0-win7.1 --repo hidooch980/molido-releases --pattern 'part*' --dir parts
+          cat parts/part00 parts/part01 parts/part02 > molido-store-win7-setup-2.38.0-win7.1.exe
+          ls -l molido-store-win7-setup-2.38.0-win7.1.exe
+          test "$(stat -c%s molido-store-win7-setup-2.38.0-win7.1.exe)" = "198539176"
+          echo "fe594c0c6fa57dbb359f02142ec11ec2727492e4e043094c9174fe7fd6418593  molido-store-win7-setup-2.38.0-win7.1.exe" | sha256sum -c -
+          gh release upload v2.38.0-win7.1 molido-store-win7-setup-2.38.0-win7.1.exe --repo hidooch980/molido-releases --clobber
+          gh release delete-asset v2.38.0-win7.1 part00 --repo hidooch980/molido-releases --yes
+          gh release delete-asset v2.38.0-win7.1 part01 --repo hidooch980/molido-releases --yes
+          gh release delete-asset v2.38.0-win7.1 part02 --repo hidooch980/molido-releases --yes
