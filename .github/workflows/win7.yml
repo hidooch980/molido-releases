@@ -64,7 +64,7 @@ jobs:
       - name: Stamp version and pin Electron 22 for Windows 7
         shell: pwsh
         run: |
-          node -e "const fs=require('fs');const p='source/desktop/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version=process.env.VERSION;j.devDependencies.electron='22.3.27';j.devDependencies['electron-builder']='24.13.3';j.build.win.artifactName='molido-store-setup-${version}-win7.1.exe';delete j.build.publish;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
+          node -e "const fs=require('fs');const p='source/desktop/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version=process.env.VERSION;j.devDependencies.electron='22.3.27';j.devDependencies['electron-builder']='24.13.3';j.build.win.artifactName='molido-store-setup-'+process.env.VERSION+'-win7.1.exe';fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
           Write-Host "Building Windows 7 version $env:VERSION-win7.1"
       - name: Install workspace dependencies
         working-directory: source
