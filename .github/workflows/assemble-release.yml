@@ -12,12 +12,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download v2.13.0-win7.1 --repo hidooch980/molido-releases --pattern 'molido-store-win7-setup-2.13.0-win7.1.exe.part*' --dir parts
-          cat parts/molido-store-win7-setup-2.13.0-win7.1.exe.part00 parts/molido-store-win7-setup-2.13.0-win7.1.exe.part01 parts/molido-store-win7-setup-2.13.0-win7.1.exe.part02 > molido-store-win7-setup-2.13.0-win7.1.exe
-          ls -l molido-store-win7-setup-2.13.0-win7.1.exe
-          test "$(stat -c%s molido-store-win7-setup-2.13.0-win7.1.exe)" = "198382640"
-          echo "6e841ba193e540e2881a48d9831bc4d91b89fc9d2615e21b0ce8383248e73cb0  molido-store-win7-setup-2.13.0-win7.1.exe" | sha256sum -c -
-          gh release upload v2.13.0-win7.1 molido-store-win7-setup-2.13.0-win7.1.exe --repo hidooch980/molido-releases --clobber
-          gh release delete-asset v2.13.0-win7.1 molido-store-win7-setup-2.13.0-win7.1.exe.part00 --repo hidooch980/molido-releases --yes
-          gh release delete-asset v2.13.0-win7.1 molido-store-win7-setup-2.13.0-win7.1.exe.part01 --repo hidooch980/molido-releases --yes
-          gh release delete-asset v2.13.0-win7.1 molido-store-win7-setup-2.13.0-win7.1.exe.part02 --repo hidooch980/molido-releases --yes
+          gh release download v2.23.0-win7.1 --repo hidooch980/molido-releases --pattern 'part*' --dir parts
+          cat parts/part00 parts/part01 parts/part02 > molido-store-win7-setup-2.23.0-win7.1.exe
+          ls -l molido-store-win7-setup-2.23.0-win7.1.exe
+          test "$(stat -c%s molido-store-win7-setup-2.23.0-win7.1.exe)" = "198476016"
+          echo "ab105f0c6b8efea553420557868da12cf7a58d925bd9c6424978fb8696c86562  molido-store-win7-setup-2.23.0-win7.1.exe" | sha256sum -c -
+          gh release upload v2.23.0-win7.1 molido-store-win7-setup-2.23.0-win7.1.exe --repo hidooch980/molido-releases --clobber
+          gh release delete-asset v2.23.0-win7.1 part00 --repo hidooch980/molido-releases --yes
+          gh release delete-asset v2.23.0-win7.1 part01 --repo hidooch980/molido-releases --yes
+          gh release delete-asset v2.23.0-win7.1 part02 --repo hidooch980/molido-releases --yes
