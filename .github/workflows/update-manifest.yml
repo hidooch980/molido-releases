@@ -1,0 +1,74 @@
+name: Update installer manifest and website Win7
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Published version (main and Win7)"
+        type: string
+        default: "2.64.0"
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update manifest and unified website from published releases
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, datetime
+          v = os.environ['VERSION']
+          repo = os.environ['GITHUB_REPOSITORY']
+          def asset(tag, suffix):
+              out = subprocess.check_output(['gh','release','view',tag,'--repo',repo,'--json','assets'], text=True)
+              assets = json.loads(out)['assets']
+              for a in assets:
+                  if a['name'].endswith(suffix):
+                      return a
+              raise SystemExit(f'No asset ending {suffix} in {tag}: {[a["name"] for a in assets]}')
+          main = asset(f'v{v}', '.exe')
+          win7 = asset(f'v{v}-win7.1', '.exe')
+          def sha(a):
+              d = a.get('digest') or ''
+              return d.split(':',1)[1] if d.startswith('sha256:') else d
+          manifest = {
+              'manifestVersion': 1,
+              'product': 'MOLIDO Store',
+              'updatedAt': datetime.date.today().isoformat(),
+              'mainVersion': v,
+              'mainUrl': main['url'],
+              'mainSha256': sha(main),
+              'mainSize': main['size'],
+              'win7Version': f'{v}-win7.1',
+              'win7Url': win7['url'],
+              'win7Sha256': sha(win7),
+              'win7Size': win7['size'],
+          }
+          if not manifest['mainSha256'] or not manifest['win7Sha256']:
+              raise SystemExit(f"Missing digest: {main} {win7}")
+          with open('molido-installer-manifest.json','w',encoding='utf-8') as f:
+              json.dump(manifest,f,ensure_ascii=False,indent=2)
+              f.write('\n')
+          fa = v.translate(str.maketrans('0123456789','۰۱۲۳۴۵۶۷۸۹'))
+          path='docs/index.html'
+          html=open(path,encoding='utf-8').read()
+          html2=re.sub(r'https://github\.com/hidooch980/molido-releases/releases/download/v[0-9.]+-win7\.1/[^"\' ]+\.exe', win7['url'], html)
+          html2=re.sub(r'[۰-۹]+\.[۰-۹]+\.[۰-۹]+-win7\.1', f'{fa}-win7.1', html2)
+          if html2==html:
+              print('Website Win7 link/label unchanged (check pattern)')
+          open(path,'w',encoding='utf-8').write(html2)
+          print(json.dumps(manifest,indent=2))
+          PY
+      - name: Commit manifest and website updates
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add molido-installer-manifest.json docs/index.html
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update manifest and website Win7 for $VERSION"
+          git push
