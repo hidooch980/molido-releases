@@ -9,7 +9,7 @@ on:
       version:
         description: "Version to build for Windows 7"
         type: string
-        default: "2.63.0"
+        default: "2.64.0"
       source_ref:
         description: "Private source branch/ref to build"
         type: string
@@ -78,7 +78,7 @@ jobs:
           $expected = "25e6fcdfb8caec38691bf461125e7564508760666f7b8e5dc6a5f0818f58f81e"
           $actual = (Get-FileHash -Algorithm SHA256 source/desktop/vendor/postgresql-win.zip).Hash.ToLower()
           if ($actual -ne $expected) { throw "PostgreSQL zip SHA256 mismatch" }
-          Expand-Archive -Path source/desktop/vendor/postgresql-win.zip -DestinationPath source/desktop/vendor
+          Write-Host "PostgreSQL zip ready for prepare-payload to expand"
       - name: Build unsigned NSIS installer for Windows 7
         working-directory: source/desktop
         run: |
