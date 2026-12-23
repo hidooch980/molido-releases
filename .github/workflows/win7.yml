@@ -78,7 +78,7 @@ jobs:
           $expected = "25e6fcdfb8caec38691bf461125e7564508760666f7b8e5dc6a5f0818f58f81e"
           $actual = (Get-FileHash -Algorithm SHA256 source/desktop/vendor/postgresql-win.zip).Hash.ToLower()
           if ($actual -ne $expected) { throw "PostgreSQL zip SHA256 mismatch" }
-          Write-Host "PostgreSQL zip ready for prepare-payload to expand"
+          Expand-Archive -Path source/desktop/vendor/postgresql-win.zip -DestinationPath source/desktop/vendor/pgsql -Force
       - name: Build unsigned NSIS installer for Windows 7
         working-directory: source/desktop
         run: |
