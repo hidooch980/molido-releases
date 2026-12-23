@@ -1,0 +1,115 @@
+name: Win7 release MOLIDO Store
+
+# Windows 7 build: same private source and payload as the main release,
+# packaged with Electron 22 (last Electron supporting Windows 7).
+# Published as a prerelease so it never becomes the auto-update latest.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build for Windows 7"
+        type: string
+        default: "2.63.0"
+      source_ref:
+        description: "Private source branch/ref to build"
+        type: string
+        default: "wave-18-2.6.0"
+permissions:
+  contents: write
+concurrency:
+  group: win7-release
+  cancel-in-progress: false
+jobs:
+  build-win7:
+    name: Build Windows 7 installer and publish prerelease
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      GH_TOKEN: ${{ github.token }}
+      CHECKPOINT_DISABLE: "1"
+      DATABASE_URL: postgresql://molido:molido@localhost:5432/molido?schema=public
+      JWT_SECRET: ci-placeholder-secret-not-for-production-0123456789
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Checkout private source (read-only token)
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: ${{ inputs.source_ref }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: source
+          persist-credentials: false
+      - name: Fix Wave panel filename case collisions (runner only)
+        shell: pwsh
+        working-directory: source
+        run: |
+          foreach ($n in 10..18) {
+            $panel = "apps/web/src/Wave${n}Panel.tsx"
+            git show "HEAD:apps/web/src/Wave${n}.tsx" | Out-File -Encoding utf8 $panel
+            git show "HEAD:apps/web/src/wave${n}.ts" | Out-File -Encoding utf8 "apps/web/src/wave${n}.ts"
+            Remove-Item -Force "apps/web/src/Wave${n}.tsx" -ErrorAction SilentlyContinue
+          }
+          $app = Get-Content apps/web/src/App.tsx -Raw
+          foreach ($n in 10..18) { $app = $app.Replace("./Wave${n}'", "./Wave${n}Panel'") }
+          Set-Content apps/web/src/App.tsx $app -Encoding utf8
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: source/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+      - name: Stamp version and pin Electron 22 for Windows 7
+        shell: pwsh
+        run: |
+          node -e "const fs=require('fs');const p='source/desktop/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version=process.env.VERSION;j.devDependencies.electron='22.3.27';j.devDependencies['electron-builder']='24.13.3';j.build.win.artifactName='molido-store-setup-${version}-win7.1.exe';delete j.build.publish;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
+          Write-Host "Building Windows 7 version $env:VERSION-win7.1"
+      - name: Install workspace dependencies
+        working-directory: source
+        run: pnpm install --frozen-lockfile
+      - name: Download PostgreSQL 16 Windows binaries (EDB, checksum-verified)
+        shell: pwsh
+        run: |
+          $url = "https://get.enterprisedb.com/postgresql/postgresql-16.15-1-windows-x64-binaries.zip"
+          New-Item -ItemType Directory -Force source/desktop/vendor | Out-Null
+          Invoke-WebRequest -Uri $url -OutFile source/desktop/vendor/postgresql-win.zip
+          $expected = "25e6fcdfb8caec38691bf461125e7564508760666f7b8e5dc6a5f0818f58f81e"
+          $actual = (Get-FileHash -Algorithm SHA256 source/desktop/vendor/postgresql-win.zip).Hash.ToLower()
+          if ($actual -ne $expected) { throw "PostgreSQL zip SHA256 mismatch" }
+          Expand-Archive -Path source/desktop/vendor/postgresql-win.zip -DestinationPath source/desktop/vendor
+      - name: Build unsigned NSIS installer for Windows 7
+        working-directory: source/desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist -- --publish never
+      - name: Verify Windows 7 exe
+        shell: pwsh
+        run: |
+          $exe = "source\desktop\release\molido-store-setup-$env:VERSION-win7.1.exe"
+          if (-not (Test-Path $exe)) { Get-ChildItem source\desktop\release; throw "Windows 7 installer exe not produced" }
+          $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
+          "EXE_SHA256=$hash" | Out-File -Append $env:GITHUB_ENV
+          Write-Host "Windows 7 installer ready: $exe SHA256=$hash"
+      - name: Publish Windows 7 prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = @"
+          # MOLIDO Store $env:VERSION-win7.1 (Windows 7)
+          Windows 7 build of MOLIDO Store $env:VERSION (Electron 22). Use this installer only on Windows 7; Windows 10/11 users should install the main $env:VERSION release.
+          - Download: molido-store-setup-$env:VERSION-win7.1.exe
+          - SHA256: $env:EXE_SHA256
+          - The installer is not code-signed yet; if Windows shows a SmartScreen warning, choose More info and then Run anyway.
+          "@
+          $notes | Out-File -Encoding utf8 release-notes-win7.md
+          $exe = "source\desktop\release\molido-store-setup-$env:VERSION-win7.1.exe"
+          gh release view "v$env:VERSION-win7.1" --repo "$env:GITHUB_REPOSITORY" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "v$env:VERSION-win7.1" $exe --repo "$env:GITHUB_REPOSITORY" --clobber
+            gh release edit "v$env:VERSION-win7.1" --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes-win7.md --prerelease --title "MOLIDO Store $env:VERSION-win7.1 (Windows 7)"
+          } else {
+            gh release create "v$env:VERSION-win7.1" $exe --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes-win7.md --prerelease --title "MOLIDO Store $env:VERSION-win7.1 (Windows 7)"
+          }
