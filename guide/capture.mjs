@@ -53,7 +53,25 @@ for (const [i, t] of tabs.entries()) {
   let done = false;
   for (let attempt = 0; attempt < 2 && !done; attempt++) {
     try {
-      const clicked = await page.evaluate((label) => { const b = [...document.querySelectorAll('nav button, aside button, button')].find(x => x.innerText.trim() === label); if (!b) return false; b.scrollIntoView({block:'center'}); b.click(); return true; }, t.label);
+      // 2.20 top dropdown navigation: tab buttons render only while their
+      // section dropdown is open, so open each topnav menu until the tab
+      // button (matched by aria-label) appears, then click it.
+      let clicked = false;
+      for (let menu = -1; menu < 8 && !clicked; menu++) {
+        clicked = await page.evaluate(({ label, menu }) => {
+          const find = () => [...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === label)
+            || [...document.querySelectorAll('nav button, aside button, button')].find(x => x.innerText.trim() === label);
+          let b = find();
+          if (!b && menu >= 0) {
+            const menus = [...document.querySelectorAll('button.topnav-menu')];
+            if (menus[menu]) menus[menu].click();
+            b = find();
+          }
+          if (!b) return false;
+          b.scrollIntoView({ block: 'center' }); b.click(); return true;
+        }, { label: t.label, menu });
+        if (!clicked) await page.waitForTimeout(350);
+      }
       if (!clicked) throw new Error('nav button not found');
       await page.waitForTimeout(1300);
       const later = page.getByRole('button', { name: /بعداً انتخاب می‌کنم/ }).first();
