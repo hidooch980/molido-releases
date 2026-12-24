@@ -1,0 +1,88 @@
+name: Android release MOLIDO Store
+# Real Android companion APK (Capacitor) built from the same private
+# source as the Windows release. Published as v<version>-android.1 so it
+# never becomes the Latest release (auto-update feed stays Windows).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Android version (e.g. 2.91.0)
+        required: true
+        default: 2.91.0
+      source_ref:
+        description: Private source branch/ref/SHA
+        required: true
+        default: e53a456f58841d14d568ffdea136302497e17586
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private source
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: ${{ inputs.source_ref }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: source
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build mobile web bundle
+        working-directory: source
+        run: |
+          pnpm install --frozen-lockfile --filter @molido/web...
+          pnpm --filter @molido/web build
+          cp apps/web/dist/mobile.html apps/web/dist/index.html
+          ls apps/web/dist
+      - name: Create Capacitor Android project
+        working-directory: source/apps/mobile
+        run: |
+          printf '{"name":"molido-mobile","private":true,"version":"%s"}\n' "$VERSION" > package.json
+          npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap add android
+          npx cap sync android
+      - name: Stamp version, icon and build APK
+        working-directory: source/apps/mobile/android
+        run: |
+          IFS=. read -r MA MI PA <<< "$VERSION"
+          CODE=$((MA * 10000 + MI * 100 + PA))
+          sed -i -E "s/versionCode [0-9]+/versionCode $CODE/; s/versionName \"[^^\"]+\"/versionName \"$VERSION\"/" app/build.gradle
+          grep -E 'versionCode|versionName' app/build.gradle
+          ICON=../../web/public/icons/molido-192.png
+          if [ -f "$ICON" ]; then
+            rm -rf app/src/main/res/mipmap-anydpi-v26
+            for d in app/src/main/res/mipmap-*; do
+              for f in "$d"/ic_launcher.png "$d"/ic_launcher_round.png "$d"/ic_launcher_foreground.png; do
+                [ -f "$f" ] && cp "$ICON" "$f"
+              done
+            done
+          fi
+          ./gradlew assembleDebug --stacktrace
+      - name: Publish APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="MOLIDO-Store-Android-$VERSION.apk"
+          cp source/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk "$APK"
+          sha256sum "$APK" | tee "$APK.sha256"
+          ls -lh "$APK"
+          TAG="v$VERSION-android.1"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "MOLIDO Store Android $VERSION" --latest=false --notes "Real Android companion APK built from the same MOLIDO Store $VERSION source (Capacitor, ir.molido.store.companion). Direct download: $APK. Install: allow installing from your browser, open the APK and install. First Android build is debug-signed; future signed updates may require reinstall. Sync uses the store relay address configured in the app."
+          fi
+          gh release upload "$TAG" "$APK" "$APK.sha256" --clobber
+          gh release view "$TAG" --json url,assets
