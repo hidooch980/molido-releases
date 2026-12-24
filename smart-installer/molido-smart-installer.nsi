@@ -23,14 +23,14 @@ BrandingText "MOLIDO Store"
 
 ; Built-in known-good fallback (2026-12-24, smart installer v3)
 
-!define FALLBACK_MAIN_VERSION "2.87.0"
-!define FALLBACK_MAIN_URL "https://github.com/hidooch980/molido-releases/releases/download/v2.87.0/molido-store-setup-2.87.0.exe"
-!define FALLBACK_MAIN_SIZE "196654746"
-!define FALLBACK_MAIN_SHA256 "cab961b0d1f8046b34ce7119dfc142c3402d23f7b9332c6b494c4b427dc203ed"
-!define FALLBACK_WIN7_VERSION "2.87.0-win7.1"
-!define FALLBACK_WIN7_URL "https://github.com/hidooch980/molido-releases/releases/download/v2.87.0-win7.1/molido-store-setup-2.87.0-win7.1.exe"
-!define FALLBACK_WIN7_SIZE "143968600"
-!define FALLBACK_WIN7_SHA256 "189a62128e1c3f5fb0d33df1b7cb07f56d1689f9180a6353a552cdcbd29bbcf8"
+!define FALLBACK_MAIN_VERSION "2.88.0"
+!define FALLBACK_MAIN_URL "https://github.com/hidooch980/molido-releases/releases/download/v2.88.0/molido-store-setup-2.88.0.exe"
+!define FALLBACK_MAIN_SIZE "196655288"
+!define FALLBACK_MAIN_SHA256 "60e9bcc6df63165bcf0a55368ddaf68fe41d767711a682ab04d73c9d32c936b1"
+!define FALLBACK_WIN7_VERSION "2.88.0-win7.1"
+!define FALLBACK_WIN7_URL "https://github.com/hidooch980/molido-releases/releases/download/v2.88.0-win7.1/molido-store-setup-2.88.0-win7.1.exe"
+!define FALLBACK_WIN7_SIZE "143968692"
+!define FALLBACK_WIN7_SHA256 "a1262127e1fb10ed7ebe0e44ebb00d87fc78834c0c3440bc14b321fbeccb37d7"
 
 Var Edition        ; main | win7
 Var EdVersion
