@@ -1,5 +1,5 @@
-// MOLIDO Store customer app (Android signed PWA) service worker, version 2.84.0
-const CACHE = 'molido-customer-2.84.0';
+// MOLIDO Store customer app (Android signed PWA) service worker, version 3.13.0
+const CACHE = 'molido-customer-3.13.0';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
