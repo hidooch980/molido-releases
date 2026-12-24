@@ -45,7 +45,7 @@ jobs:
         working-directory: source
         run: |
           pnpm install --frozen-lockfile --filter @molido/web...
-          python3 -c "import os,re; root='apps/web/src'; files=os.listdir(root); lower={f.lower():f for f in files}; [os.symlink(lower[(i+e).lower()], os.path.join(root,i+e)) for f in files if f.endswith(('.ts','.tsx')) for i in re.findall(r\"from './([A-Za-z0-9_-]+)'\", open(os.path.join(root,f)).read()) for e in ('.tsx','.ts') if i+e not in files and (i+e).lower() in lower]" && pnpm --filter @molido/web exec vite build
+          python3 -c "import os,re; root='apps/web/src'; files=os.listdir(root); lower={f.lower():f for f in files}; [os.symlink(lower[(i+e).lower()], os.path.join(root,i+e)) for f in files if f.endswith(('.ts','.tsx')) for i in re.findall(r\"from './([A-Za-z0-9_-]+)'\", open(os.path.join(root,f)).read()) for e in ('.tsx','.ts') if i+e not in files and not os.path.exists(os.path.join(root,i+e)) and (i+e).lower() in lower]" && pnpm --filter @molido/web exec vite build
           cp apps/web/dist/mobile.html apps/web/dist/index.html
           ls apps/web/dist
       - name: Create Capacitor Android project
