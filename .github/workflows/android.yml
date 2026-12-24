@@ -6,13 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Android version (e.g. 2.91.0)
+        description: Android version (e.g. 2.92.0)
         required: true
-        default: 2.91.0
+        default: 2.92.0
       source_ref:
         description: Private source branch/ref/SHA
         required: true
-        default: e53a456f58841d14d568ffdea136302497e17586
+        default: wave-18-2.6.0
 permissions:
   contents: write
 jobs:
@@ -45,7 +45,7 @@ jobs:
         working-directory: source
         run: |
           pnpm install --frozen-lockfile --filter @molido/web...
-          pnpm --filter @molido/web build
+          python3 -c "import os,re; root='apps/web/src'; files=os.listdir(root); lower={f.lower():f for f in files}; [os.symlink(lower[(i+e).lower()], os.path.join(root,i+e)) for f in files if f.endswith(('.ts','.tsx')) for i in re.findall(r\"from './([A-Za-z0-9_-]+)'\", open(os.path.join(root,f)).read()) for e in ('.tsx','.ts') if i+e not in files and (i+e).lower() in lower]" && pnpm --filter @molido/web exec vite build
           cp apps/web/dist/mobile.html apps/web/dist/index.html
           ls apps/web/dist
       - name: Create Capacitor Android project
