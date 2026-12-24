@@ -2,12 +2,12 @@
   "manifestVersion": 1,
   "product": "MOLIDO Store",
   "updatedAt": "2026-12-24",
-  "mainVersion": "2.88.0",
-  "mainUrl": "https://github.com/hidooch980/molido-releases/releases/download/v2.88.0/molido-store-setup-2.88.0.exe",
-  "mainSha256": "60e9bcc6df63165bcf0a55368ddaf68fe41d767711a682ab04d73c9d32c936b1",
-  "mainSize": 196655288,
-  "win7Version": "2.88.0-win7.1",
-  "win7Url": "https://github.com/hidooch980/molido-releases/releases/download/v2.88.0-win7.1/molido-store-setup-2.88.0-win7.1.exe",
-  "win7Sha256": "a1262127e1fb10ed7ebe0e44ebb00d87fc78834c0c3440bc14b321fbeccb37d7",
-  "win7Size": 143968692
+  "mainVersion": "2.91.0",
+  "mainUrl": "https://github.com/hidooch980/molido-releases/releases/download/v2.91.0/molido-store-setup-2.91.0.exe",
+  "mainSha256": "221a641638fb75479f504925ebc9b645b417fbf2fc773e7c306b16e6f01ae12e",
+  "mainSize": 196655229,
+  "win7Version": "2.91.0-win7.1",
+  "win7Url": "https://github.com/hidooch980/molido-releases/releases/download/v2.91.0-win7.1/molido-store-setup-2.91.0-win7.1.exe",
+  "win7Sha256": "037085c54a971a0583b60b2a388a656c231aca4dfc03ad343b65d8c6adca471e",
+  "win7Size": 143969097
 }
