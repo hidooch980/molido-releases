@@ -1,0 +1,17 @@
+{
+  "name": "اپلیکیشن مشتری مولیدو",
+  "short_name": "مولیدو",
+  "description": "MOLIDO Store customer app for Android (signed PWA), version 2.84.0",
+  "version": "2.84.0",
+  "lang": "fa",
+  "dir": "rtl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f0fdf4",
+  "theme_color": "#16a34a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
