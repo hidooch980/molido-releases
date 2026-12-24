@@ -21,15 +21,16 @@ BrandingText "MOLIDO Store"
 
 !define MANIFEST_URL "https://raw.githubusercontent.com/hidooch980/molido-releases/main/molido-installer-manifest.json"
 
-; Built-in known-good fallback (2026-12-22)
-!define FALLBACK_MAIN_VERSION "2.6.0"
-!define FALLBACK_MAIN_URL "https://github.com/hidooch980/molido-releases/releases/download/v2.6.0/molido-store-setup-2.6.0.exe"
-!define FALLBACK_MAIN_SIZE "196311236"
-!define FALLBACK_MAIN_SHA256 "0df0e205375c9930913ef433a49a648800d006f277f19db3a0b41029ed3a9a39"
-!define FALLBACK_WIN7_VERSION "2.6.0-win7.1"
-!define FALLBACK_WIN7_URL "https://github.com/hidooch980/molido-releases/releases/download/v2.6.0-win7.1/molido-store-win7-setup-2.6.0-win7.1.exe"
-!define FALLBACK_WIN7_SIZE "190889041"
-!define FALLBACK_WIN7_SHA256 "d9090fcf0d0c941d35fab2eedebe3982df8c5a4aecf98b9a16b6f7f1f19b75a3"
+; Built-in known-good fallback (2026-12-24, smart installer v3)
+
+!define FALLBACK_MAIN_VERSION "2.84.0"
+!define FALLBACK_MAIN_URL "https://github.com/hidooch980/molido-releases/releases/download/v2.84.0/molido-store-setup-2.84.0.exe"
+!define FALLBACK_MAIN_SIZE "196654780"
+!define FALLBACK_MAIN_SHA256 "9d72b1ad0621fb755e18cae598f699ccbc769d4c25f19ca944ade8d93d85548a"
+!define FALLBACK_WIN7_VERSION "2.84.0-win7.1"
+!define FALLBACK_WIN7_URL "https://github.com/hidooch980/molido-releases/releases/download/v2.84.0-win7.1/molido-store-win7-setup-2.84.0-win7.1.exe"
+!define FALLBACK_WIN7_SIZE "143968333"
+!define FALLBACK_WIN7_SHA256 "da3aaafd62320ac64f379becaf7c7840ed9ab15451f72d9be38154bb5a50428"
 
 Var Edition        ; main | win7
 Var EdVersion
@@ -295,3 +296,13 @@ Section "نصب مولیدو فروشگاه" SecMain
     DetailPrint "سلامت فایل تأیید شد. نصاب مولیدو فروشگاه باز می‌شود..."
     Exec '"$9"'
 SectionEnd
+VIProductVersion "3.0.0.0"
+VIAddVersionKey "ProductName" "MOLIDO Store smart installer v3"
+VIAddVersionKey "FileVersion" "3.0.0.0"
+VIAddVersionKey "ProductVersion" "3.0.0"
+VIAddVersionKey "FileDescription" "MOLIDO Store smart unified online installer v3"
+
+
+
+
+
