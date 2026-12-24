@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Android version (e.g. 2.96.0)
+        description: Android version (e.g. 2.99.0)
         required: true
-        default: 2.96.0
+        default: 2.99.0
       source_ref:
         description: Private source branch/ref/SHA
         required: true
