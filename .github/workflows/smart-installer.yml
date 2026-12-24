@@ -26,7 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = "MOLIDO Store smart unified online installer v3. Detects Windows version and downloads the matching MOLIDO Store installer (main or Win7) from the installer manifest, verifies SHA-256, then runs it. Fallback: 2.84.0 / 2.84.0-win7.1."
+          $notes = "MOLIDO Store smart unified online installer v3. Detects Windows version and downloads the matching MOLIDO Store installer (main or Win7) from the installer manifest, verifies SHA-256, then runs it. Fallback: 2.86.0 / 2.86.0-win7.1."
           gh release view installer-v3 2>$null
           if ($LASTEXITCODE -ne 0) {
             gh release create installer-v3 .\molido-store-smart-setup.exe --title "MOLIDO Store smart installer v3" --notes $notes
