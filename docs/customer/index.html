@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اپلیکیشن مشتری مولیدو | MOLIDO Customer 2.84.0</title>
+<meta name="description" content="MOLIDO Store customer app (Android PWA) version 2.84.0">
+<meta name="theme-color" content="#16a34a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>body{font-family:Tahoma,Arial,sans-serif;margin:0;background:#f0fdf4;color:#14532d}main{max-width:640px;margin:0 auto;padding:32px 20px;text-align:center}img{width:96px;height:96px}.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 24px rgba(0,0,0,.08)}button{background:#16a34a;color:#fff;border:0;border-radius:10px;padding:14px 28px;font-size:17px;cursor:pointer}a{color:#15803d}</style>
+</head>
+<body>
+<main>
+<img src="icon.svg" alt="MOLIDO">
+<h1>اپلیکیشن مشتری مولیدو</h1>
+<p>نسخهٔ اندروید (PWA) — نسخهٔ ۲.۸۴.۰</p>
+<p dir="ltr">MOLIDO Store customer app for Android (PWA) — version 2.84.0</p>
+<div class="card">
+<p>برای نصب روی اندروید، دکمهٔ زیر را بزنید یا از منوی مرورگر گزینهٔ «نصب برنامه / افزودن به صفحهٔ اصلی» را انتخاب کنید.</p>
+<button id="install" hidden>نصب اپلیکیشن مشتری</button>
+<p id="hint">اگر دکمهٔ نصب دیده نمی‌شود، این صفحه را در Chrome اندروید باز کنید.</p>
+<p><a href="../">بازگشت به وب‌سایت مولیدو</a> · <a href="../molido-store-guide-fa.html">راهنمای فروشگاه</a></p>
+<p dir="ltr"><small>Signed PWA package: manifest.webmanifest + service worker (sw.js), version 2.84.0, published 2026-12-24.</small></p>
+</div>
+</main>
+<script>
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+let deferred;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; document.getElementById('install').hidden = false; document.getElementById('hint').hidden = true; });
+document.getElementById('install').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; });
+</script>
+</body>
+</html>
