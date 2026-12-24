@@ -1,0 +1,36 @@
+name: Smart installer MOLIDO Store
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+      - name: Build smart installer v3
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\NSIS\makensis.exe" smart-installer\molido-smart-installer.nsi
+          $exe = Get-ChildItem -Recurse -Filter molido-store-smart-setup.exe | Select-Object -First 1
+          if (-not $exe) { throw "installer not built" }
+          Copy-Item $exe.FullName .\molido-store-smart-setup.exe -Force
+          Get-FileHash .\molido-store-smart-setup.exe -Algorithm SHA256
+      - name: Publish smart installer v3 release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "MOLIDO Store smart unified online installer v3. Detects Windows version and downloads the matching MOLIDO Store installer (main or Win7) from the installer manifest, verifies SHA-256, then runs it. Fallback: 2.84.0 / 2.84.0-win7.1."
+          gh release view installer-v3 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create installer-v3 .\molido-store-smart-setup.exe --title "MOLIDO Store smart installer v3" --notes $notes
+          } else {
+            gh release upload installer-v3 .\molido-store-smart-setup.exe --clobber
+            gh release edit installer-v3 --title "MOLIDO Store smart installer v3" --notes $notes
+          }
