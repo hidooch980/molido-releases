@@ -97,9 +97,10 @@ jobs:
         run: |
           @'
           import os, struct, sys
+          # Vista/7 APIs imported by Electron 22 and Prisma 5.13 (GetFileInformationByHandleEx, SetFileInformationByHandle, SetFileCompletionNotificationModes, ReOpenFile) are deliberately not banned.
           BANNED = {
-           'GetSystemTimePreciseAsFileTime','CopyFile2','CreateFile2','GetFileInformationByHandleEx',
-           'SetFileInformationByHandle','GetProcessInformation','SetProcessInformation',
+           'GetSystemTimePreciseAsFileTime','CopyFile2','CreateFile2',
+           'GetProcessInformation','SetProcessInformation',
            'GetThreadInformation','SetThreadInformation','WaitOnAddress','WakeByAddressSingle',
            'WakeByAddressAll','GetPackageFamilyName','GetCurrentPackageFamilyName','GetPackageFullName',
            'GetCurrentPackageFullName','GetPackageId','GetCurrentPackageId','GetPackageInfo','GetPackagePath',
@@ -107,8 +108,8 @@ jobs:
            'GetCurrentApplicationUserModelId','RoInitialize','RoActivateInstance','RoGetActivationFactory',
            'WindowsCreateString','WindowsCreateStringReference','CoCreateInstanceFromApp',
            'CreateFileMappingFromApp','MapViewOfFileFromApp','VirtualAllocFromApp','VirtualProtectFromApp',
-           'GetOverlappedResultEx','SetFileCompletionNotificationModes','SetFileIoOverlappedRange',
-           'OpenFileById','ReOpenFile','FindFirstFileNameW','FindNextFileNameW','FindFirstStreamW',
+           'GetOverlappedResultEx','SetFileIoOverlappedRange',
+           'OpenFileById','FindFirstFileNameW','FindNextFileNameW','FindFirstStreamW',
            'FindNextStreamW','EnumDynamicTimeZoneInformation','GetDynamicTimeZoneInformationEffectiveYears',
            'SetProcessMitigationPolicy','GetProcessMitigationPolicy','OfferVirtualMemory',
            'ReclaimVirtualMemory','DiscardVirtualMemory','PrefetchVirtualMemory','CreateAppContainerProfile',
