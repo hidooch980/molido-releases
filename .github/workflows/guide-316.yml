@@ -23,7 +23,7 @@ jobs:
       DATABASE_URL: postgresql://molido:molido@localhost:5432/molido_guide?schema=public
       JWT_SECRET: ci-placeholder-secret-not-for-production-0123456789
       NODE_ENV: development
-      VERSION: ${{ 3.16.0 }}
+      VERSION: "3.16.0"
       CHECKPOINT_DISABLE: "1"
     steps:
       - name: Checkout releases repo
