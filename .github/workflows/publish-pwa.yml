@@ -22,7 +22,7 @@ jobs:
           corepack enable
           cd source
           pnpm install --frozen-lockfile
-          pnpm --filter @molido/web build
+          pnpm build
           ls apps/web/dist
       - name: Copy dist to docs (website index and guide preserved)
         run: |
