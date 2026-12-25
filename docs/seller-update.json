@@ -1,12 +1,13 @@
 {
   "app": "molido-seller-app",
   "url": "seller.html",
-  "version": "3.16.1",
+  "version": "3.16.3",
   "featuresFa": [
-    "نصاب اصلی هر دو PostgreSQL 15.2 و 16 را دارد و بر اساس دیتابیس موجود انتخاب می‌کند",
-    "نصب تازه با PostgreSQL 16؛ داده موجود ۱۵ یا ۱۶ حفظ می‌شود"
+    "خانه فقط داشبورد شد؛ بخش آپدیت از خانه برداشته شد و خانه یک صفحه بدون اسکرول ماند",
+    "«خانه» در ریل دکمه مستقیم بدون زیرمجموعه است",
+    "آپدیت در تنظیمات با نسخه فعلی/آخرین نسخه و اجازه دانلود"
   ],
-  "reasonFa": "دیتابیس موجود ۱۶ با باینری 15.2 نصاب ۳.۱۶ باز نمی‌شد؛ نصاب اصلی دوگانه شد.",
+  "reasonFa": "ناصر گفت اپدیت در خانه نباشه فقط داشبورد و خانه فقط بدون زیر مجموعه؛ آپدیت با همان اجازه دانلود به تنظیمات رفت.",
   "algorithm": "Ed25519",
-  "signature": "CJ9IjUgyQVc+rAWbUL073irM9HTrNsn7oR5XQ46hbC4WAha2XrmU6Ux6gP0e5ib/bpmp0Kd7h/VD6EeKmotVBQ=="
+  "signature": "b8Geu1ZIt1AqzRtaPsw448en4iqV7OKBC4vykNHdOTtY6of2LURvG0uW+aAJaqAi/IZI8fk2bDsdTXSQzAfiBQ=="
 }
