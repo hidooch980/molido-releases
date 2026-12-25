@@ -232,7 +232,7 @@ jobs:
           $actual = (Get-FileHash -Algorithm SHA256 source/desktop/vendor/postgresql-win-15.zip).Hash.ToLower()
           if ($actual -ne $expected) { throw "PostgreSQL zip SHA256 mismatch" }
           Write-Host "PostgreSQL archive verified"
-          $url16 = "https://get.enterprisedb.com/postgresql/postgresql-16.16-1-windows-x64-binaries.zip"; Invoke-WebRequest -Uri $url16 -OutFile source/desktop/vendor/postgresql-win-16.zip; $hash16 = (Get-FileHash source/desktop/vendor/postgresql-win-16.zip -Algorithm SHA256).Hash.ToLower(); if ($hash16 -ne "5cdd06f3d26a929ecb36dd931409f51e4181355794a259b90aae8bffc57a9f") { throw "PostgreSQL 16.16 checksum mismatch: $hash16" }
+          $url16 = "https://get.enterprisedb.com/postgresql/postgresql-16.16-1-windows-x64-binaries.zip"; Invoke-WebRequest -Uri $url16 -OutFile source/desktop/vendor/postgresql-win-16.zip; $hash16 = (Get-FileHash source/desktop/vendor/postgresql-win-16.zip -Algorithm SHA256).Hash.ToLower(); if ($hash16 -ne "5c0d06f3d26a929ecb36dd931409f1e51a4181355794a259b90aae8bffc57a9f") { throw "PostgreSQL 16.16 checksum mismatch: $hash16" }
 
       - name: Download VC++ 2019 redistributable (signature-verified)
         shell: pwsh
