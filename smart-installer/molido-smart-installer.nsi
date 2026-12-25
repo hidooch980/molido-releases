@@ -27,10 +27,10 @@ BrandingText "MOLIDO Store"
 !define FALLBACK_MAIN_URL "https://github.com/hidooch980/molido-releases/releases/download/v3.16.0/molido-store-setup-3.16.0.exe"
 !define FALLBACK_MAIN_SIZE "196655318"
 !define FALLBACK_MAIN_SHA256 "104db9ec191ad2553aecb7ef913ceb3a41382406d72f1313599137e88f25158f"
-!define FALLBACK_WIN7_VERSION "3.16.0-win7.1"
-!define FALLBACK_WIN7_URL "https://github.com/hidooch980/molido-releases/releases/download/v3.16.0-win7.1/molido-store-setup-3.16.0-win7.1.exe"
-!define FALLBACK_WIN7_SIZE "143968838"
-!define FALLBACK_WIN7_SHA256 "d7105074bfc2e512e1eeaabea4cef377b11bf141bfe2d8123036a9dd400221f9"
+!define FALLBACK_WIN7_VERSION "3.16.0-win7.2"
+!define FALLBACK_WIN7_URL "https://github.com/hidooch980/molido-releases/releases/download/v3.16.0-win7.2/molido-store-setup-3.16.0-win7.2.exe"
+!define FALLBACK_WIN7_SIZE "140228315"
+!define FALLBACK_WIN7_SHA256 "d02e6114644caeee8a99ab3be0b5e965eed39d8deb524ea611ac50a3bfb131b7"
 
 Var Edition        ; main | win7
 Var EdVersion
