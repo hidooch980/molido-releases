@@ -94,3 +94,4 @@ jobs:
             git commit -m "Guide $VERSION: screenshots and text regenerated from real app pages"
             git pull --rebase origin main
             git push
+          }
