@@ -6,8 +6,8 @@
   "mainUrl": "https://github.com/hidooch980/molido-releases/releases/download/v3.16.0/molido-store-setup-3.16.0.exe",
   "mainSha256": "df50427e8fdf9c5590892cc3cc5a0da4f6b8d59b5dad0ea2af9e68ee62a77769",
   "mainSize": 219859159,
-  "win7Version": "3.16.0-win7.1",
-  "win7Url": "https://github.com/hidooch980/molido-releases/releases/download/v3.16.0-win7.1/molido-store-setup-3.16.0-win7.1.exe",
-  "win7Sha256": "0dc5c213aa736390411b18ba499ac6ad45da81f9fda590a6f5f888a3d768ebf3",
-  "win7Size": 167195942
+  "win7Version": "3.16.0-win7.2",
+  "win7Url": "https://github.com/hidooch980/molido-releases/releases/download/v3.16.0-win7.2/molido-store-setup-3.16.0-win7.2.exe",
+  "win7Sha256": "d02e6114644caeee8a99ab3be0b5e965eed39d8deb524ea611ac50a3bfb131b7",
+  "win7Size": 140228315
 }
