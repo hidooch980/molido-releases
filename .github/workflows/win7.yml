@@ -9,11 +9,11 @@ on:
       version:
         description: "Version to build for Windows 7"
         type: string
-        default: "2.64.0"
+        default: "3.16.0"
       source_ref:
         description: "Private source branch/ref to build"
         type: string
-        default: "wave-18-2.6.0"
+        default: "win7-3.16"
 permissions:
   contents: write
 concurrency:
@@ -64,8 +64,8 @@ jobs:
       - name: Stamp version and pin Electron 22 for Windows 7
         shell: pwsh
         run: |
-          node -e "const fs=require('fs');const p='source/desktop/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version=process.env.VERSION;j.devDependencies.electron='22.3.27';j.devDependencies['electron-builder']='24.13.3';j.build.win.artifactName='molido-store-setup-'+process.env.VERSION+'-win7.1.exe';fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
-          Write-Host "Building Windows 7 version $env:VERSION-win7.1"
+          node -e "const fs=require('fs');const p='source/desktop/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version=process.env.VERSION;j.devDependencies.electron='22.3.27';j.devDependencies['electron-builder']='24.13.3';j.build.win.artifactName='molido-store-setup-'+process.env.VERSION+'-win7.2.exe';fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
+          Write-Host "Building Windows 7 version $env:VERSION-win7.2"
       - name: Install workspace dependencies
         working-directory: source
         run: pnpm install --frozen-lockfile
@@ -92,10 +92,118 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run dist -- --publish never
+      - name: Payload guard (Windows 8+ imports)
+        shell: pwsh
+        run: |
+          @'
+          import os, struct, sys
+          BANNED = {
+           'GetSystemTimePreciseAsFileTime','CopyFile2','CreateFile2','GetFileInformationByHandleEx',
+           'SetFileInformationByHandle','GetProcessInformation','SetProcessInformation',
+           'GetThreadInformation','SetThreadInformation','WaitOnAddress','WakeByAddressSingle',
+           'WakeByAddressAll','GetPackageFamilyName','GetCurrentPackageFamilyName','GetPackageFullName',
+           'GetCurrentPackageFullName','GetPackageId','GetCurrentPackageId','GetPackageInfo','GetPackagePath',
+           'GetPackagesByPackageFamily','FindPackagesByPackageFamily','GetApplicationUserModelId',
+           'GetCurrentApplicationUserModelId','RoInitialize','RoActivateInstance','RoGetActivationFactory',
+           'WindowsCreateString','WindowsCreateStringReference','CoCreateInstanceFromApp',
+           'CreateFileMappingFromApp','MapViewOfFileFromApp','VirtualAllocFromApp','VirtualProtectFromApp',
+           'GetOverlappedResultEx','SetFileCompletionNotificationModes','SetFileIoOverlappedRange',
+           'OpenFileById','ReOpenFile','FindFirstFileNameW','FindNextFileNameW','FindFirstStreamW',
+           'FindNextStreamW','EnumDynamicTimeZoneInformation','GetDynamicTimeZoneInformationEffectiveYears',
+           'SetProcessMitigationPolicy','GetProcessMitigationPolicy','OfferVirtualMemory',
+           'ReclaimVirtualMemory','DiscardVirtualMemory','PrefetchVirtualMemory','CreateAppContainerProfile',
+           'GetAppContainerFolderPath','DeriveAppContainerSidFromAppContainerName','SetThreadDescription',
+           'GetThreadDescription','GetDpiForWindow','GetDpiForSystem','SetProcessDpiAwareness',
+           'GetProcessDpiAwareness','EnableNonClientDpiScaling','AdjustWindowRectExForDpi','ProcessPrng',
+           'QueryInterruptTimePrecise','QueryUnbiasedInterruptTimePrecise','IsWow64Process2',
+           'CreatePseudoConsole','ResizePseudoConsole','ClosePseudoConsole','GetSystemCpuSetInformation',
+           'SetThreadSelectedCpuSets','GetThreadSelectedCpuSets','SetProcessDefaultCpuSets',
+           'GetProcessDefaultCpuSets','GetCurrentThreadStackLimits','PathCchCombineEx',
+           'PathCchCanonicalizeEx','PathCchAppendEx','PathCchRemoveFileSpec','PathCchStripToRoot'}
+          BANNED_DLLS = {'shcore.dll','bcryptprimitives.dll','combase.dll','twinapi.appcore.dll','kernel.appcore.dll'}
+          def pe_imports(path):
+              d = open(path,'rb').read()
+              if d[:2] != b'MZ': return
+              pe = struct.unpack_from('<I', d, 0x3c)[0]
+              nsec = struct.unpack_from('<H', d, pe+6)[0]
+              opt = pe+24
+              magic = struct.unpack_from('<H', d, opt)[0]
+              dd = opt + (112 if magic == 0x20b else 96)
+              secs = []
+              for i in range(nsec):
+                  o = opt + struct.unpack_from('<H', d, pe+20)[0] + i*40
+                  vs, va, rs, rp = struct.unpack_from('<IIII', d, o+8)
+                  secs.append((va, max(vs, rs), rp))
+              def off(rva):
+                  for va, sz, rp in secs:
+                      if va <= rva < va+sz: return rp + (rva-va)
+                  return rva
+              def cstr(o):
+                  return d[o:d.index(b'\0', o)].decode('ascii','replace')
+              for idx in (1, 13):
+                  rva, _sz = struct.unpack_from('<II', d, dd+idx*8)
+                  if not rva: continue
+                  o = off(rva); step = 32 if idx == 13 else 20
+                  while True:
+                      f = struct.unpack_from('<IIIII', d, o) if idx == 1 else struct.unpack_from('<IIIIIIII', d, o)
+                      if not any(f): break
+                      dll = cstr(off(f[3] if idx == 1 else f[1]))
+                      thunk = (f[0] or f[4]) if idx == 1 else (f[4] or f[3])
+                      to = off(thunk); names = []
+                      while True:
+                          v = struct.unpack_from('<Q' if magic == 0x20b else '<I', d, to)[0]
+                          if not v: break
+                          if not v >> (63 if magic == 0x20b else 31):
+                              names.append(cstr(off(v & 0x7fffffff) + 2))
+                          to += 8 if magic == 0x20b else 4
+                      yield (idx == 13, dll, names)
+                      o += step
+          unpacked = os.path.join('source','desktop','release','win-unpacked')
+          release = os.path.join('source','desktop','release')
+          files = []
+          for root, _dirs, names in os.walk(unpacked):
+              for n in names:
+                  if n.lower().endswith(('.node','.dll','.exe')):
+                      files.append(os.path.join(root, n))
+          for n in sorted(os.listdir(release)):
+              fp = os.path.join(release, n)
+              if os.path.isfile(fp) and n.lower().endswith('.exe'):
+                  files.append(fp)
+          engines = [f for f in files if os.path.basename(f).lower() == 'query_engine-windows.dll.node']
+          print(f'Scanning {len(files)} payload PE files (.node/.dll/.exe), query_engine copies: {len(engines)}')
+          for e in engines: print('engine:', e)
+          if not engines:
+              print('::error::query_engine-windows.dll.node not found in the built payload')
+              sys.exit(1)
+          if len(files) < 20:
+              print('::error::payload guard would be vacuous: too few PE files found')
+              sys.exit(1)
+          bad, warn = [], []
+          for fp in files:
+              try:
+                  imps = list(pe_imports(fp))
+              except Exception as e:
+                  print(f'::warning::could not parse {fp}: {e}')
+                  continue
+              for delay, dll, names in imps:
+                  hits = [n for n in names if n in BANNED]
+                  low = dll.lower()
+                  if low in BANNED_DLLS or low.startswith(('api-ms-win-core-winrt','api-ms-win-shcore')):
+                      hits.append('DLL:' + dll)
+                  if hits:
+                      (warn if delay else bad).append(fp + ' -> ' + dll + ': ' + ', '.join(sorted(set(hits))))
+          for w in warn: print('::warning::delay-load only (not fatal): ' + w)
+          if bad:
+              for b in bad: print('::error::Windows 8+ regular import: ' + b)
+              sys.exit(1)
+          print('Payload guard passed: no Windows 8+ regular imports in the built payload.')
+          '@ | Set-Content -Encoding utf8 payload-guard.py
+          python payload-guard.py
+          if ($LASTEXITCODE -ne 0) { throw "Payload guard failed" }
       - name: Verify Windows 7 exe
         shell: pwsh
         run: |
-          $exe = "source\desktop\release\molido-store-setup-$env:VERSION-win7.1.exe"
+          $exe = "source\desktop\release\molido-store-setup-$env:VERSION-win7.2.exe"
           if (-not (Test-Path $exe)) { Get-ChildItem source\desktop\release; throw "Windows 7 installer exe not produced" }
           $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
           "EXE_SHA256=$hash" | Out-File -Append $env:GITHUB_ENV
@@ -106,18 +214,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $notes = @"
-          # MOLIDO Store $env:VERSION-win7.1 (Windows 7)
+          # MOLIDO Store $env:VERSION-win7.2 (Windows 7)
           Windows 7 build of MOLIDO Store $env:VERSION (Electron 22). Use this installer only on Windows 7; Windows 10/11 users should install the main $env:VERSION release.
-          - Download: molido-store-setup-$env:VERSION-win7.1.exe
+          - Download: molido-store-setup-$env:VERSION-win7.2.exe
           - SHA256: $env:EXE_SHA256
           - The installer is not code-signed yet; if Windows shows a SmartScreen warning, choose More info and then Run anyway.
           "@
           $notes | Out-File -Encoding utf8 release-notes-win7.md
-          $exe = "source\desktop\release\molido-store-setup-$env:VERSION-win7.1.exe"
-          gh release view "v$env:VERSION-win7.1" --repo "$env:GITHUB_REPOSITORY" *> $null
+          $exe = "source\desktop\release\molido-store-setup-$env:VERSION-win7.2.exe"
+          gh release view "v$env:VERSION-win7.2" --repo "$env:GITHUB_REPOSITORY" *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload "v$env:VERSION-win7.1" $exe --repo "$env:GITHUB_REPOSITORY" --clobber
-            gh release edit "v$env:VERSION-win7.1" --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes-win7.md --prerelease --title "MOLIDO Store $env:VERSION-win7.1 (Windows 7)"
+            gh release upload "v$env:VERSION-win7.2" $exe --repo "$env:GITHUB_REPOSITORY" --clobber
+            gh release edit "v$env:VERSION-win7.2" --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes-win7.md --prerelease --title "MOLIDO Store $env:VERSION-win7.2 (Windows 7)"
           } else {
-            gh release create "v$env:VERSION-win7.1" $exe --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes-win7.md --prerelease --title "MOLIDO Store $env:VERSION-win7.1 (Windows 7)"
+            gh release create "v$env:VERSION-win7.2" $exe --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes-win7.md --prerelease --title "MOLIDO Store $env:VERSION-win7.2 (Windows 7)"
           }

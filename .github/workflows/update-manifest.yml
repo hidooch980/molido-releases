@@ -5,7 +5,7 @@ on:
       version:
         description: "Published version (main and Win7)"
         type: string
-        default: "2.64.0"
+        default: "3.16.0"
 permissions:
   contents: write
 jobs:
@@ -31,7 +31,7 @@ jobs:
                       return a
               raise SystemExit(f'No asset ending {suffix} in {tag}: {[a["name"] for a in assets]}')
           main = asset(f'v{v}', '.exe')
-          win7 = asset(f'v{v}-win7.1', '.exe')
+          win7 = asset(f'v{v}-win7.2', '.exe')
           def sha(a):
               d = a.get('digest') or ''
               return d.split(':',1)[1] if d.startswith('sha256:') else d
@@ -43,7 +43,7 @@ jobs:
               'mainUrl': main['url'],
               'mainSha256': sha(main),
               'mainSize': main['size'],
-              'win7Version': f'{v}-win7.1',
+              'win7Version': f'{v}-win7.2',
               'win7Url': win7['url'],
               'win7Sha256': sha(win7),
               'win7Size': win7['size'],
@@ -56,8 +56,8 @@ jobs:
           fa = v.translate(str.maketrans('0123456789','۰۱۲۳۴۵۶۷۸۹'))
           path='docs/index.html'
           html=open(path,encoding='utf-8').read()
-          html2=re.sub(r'https://github\.com/hidooch980/molido-releases/releases/download/v[0-9.]+-win7\.1/[^"\' ]+\.exe', win7['url'], html)
-          html2=re.sub(r'[۰-۹]+\.[۰-۹]+\.[۰-۹]+-win7\.1', f'{fa}-win7.1', html2)
+          html2=re.sub(r'https://github\.com/hidooch980/molido-releases/releases/download/v[0-9.]+-win7\.[0-9]+/[^"\' ]+\.exe', win7['url'], html)
+          html2=re.sub(r'[۰-۹]+\.[۰-۹]+\.[۰-۹]+-win7\.[0-9]+', f'{fa}-win7.2', html2)
           if html2==html:
               print('Website Win7 link/label unchanged (check pattern)')
           open(path,'w',encoding='utf-8').write(html2)
