@@ -1,0 +1,8 @@
+{
+  "app": "molido-store-android",
+  "version": "3.16.0",
+  "apkUrl": "https://github.com/hidooch980/molido-releases/releases/download/v3.16.0-android.2/MOLIDO-Store-Android-3.16.0-signed.apk",
+  "sha256": "579c7ee1b1a0739194ed68ee157e59c45435e988337a8f8d75dcde5411db385e",
+  "featuresFa": ["آپدیت خودکار با اجازه کاربر", "امضای نهایی MOLIDO Store", "بررسی SHA-256 پیش از نصب"],
+  "reasonFa": "نسخه استیبل امضاشده با آپدیت خودکار"
+}
