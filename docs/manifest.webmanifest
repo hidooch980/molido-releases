@@ -1,0 +1,44 @@
+{
+  "name": "برنامه مشتریان مولیدو",
+  "short_name": "مولیدو",
+  "description": "فروشگاه آنلاین، سفارش و باشگاه مشتریان مولیدو",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/?app=customer",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/icons/molido.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/molido-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/molido-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/molido-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/molido-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
