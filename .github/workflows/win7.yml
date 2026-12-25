@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to build for Windows 7"
+        description: "LOCKED Windows 7 version (only 3.16.0 is allowed)"
         type: string
         default: "3.16.0"
       source_ref:
-        description: "Private source branch/ref to build"
+        description: "LOCKED private source branch (only win7-3.16 is allowed)"
         type: string
         default: "win7-3.16"
 permissions:
@@ -32,6 +32,15 @@ jobs:
       JWT_SECRET: ci-placeholder-secret-not-for-production-0123456789
       VERSION: ${{ inputs.version }}
     steps:
+      - name: Hard lock Windows 7 inputs (branch and version)
+        shell: pwsh
+        env:
+          SOURCE_REF: ${{ inputs.source_ref }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:SOURCE_REF -ne "win7-3.16") { throw "Windows 7 is locked to private branch win7-3.16 only; refusing source_ref '$env:SOURCE_REF'. The main/wave branches must never be built or auto-updated into Windows 7." }
+          if ($env:INPUT_VERSION -ne "3.16.0") { throw "Windows 7 is locked to version 3.16.0 (3.16.0-win7.2) only; refusing version '$env:INPUT_VERSION'." }
+          Write-Host "Windows 7 hard lock: source_ref=win7-3.16 version=3.16.0"
       - name: Checkout private source (read-only token)
         uses: actions/checkout@v4
         with:
@@ -69,6 +78,16 @@ jobs:
       - name: Install workspace dependencies
         working-directory: source
         run: pnpm install --frozen-lockfile
+      - name: Windows 7 dependency lock (fail if branch/version/engine differs)
+        shell: pwsh
+        working-directory: source
+        run: |
+          node desktop/scripts/win7-lock.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Windows 7 dependency lock failed" }
+          node -e "const fs=require('fs');const lock=JSON.parse(fs.readFileSync('desktop/win7-lock.json','utf8'));const pkg=JSON.parse(fs.readFileSync('desktop/package.json','utf8'));const want={sourceBranch:'win7-3.16',postgres:'15.2',vcRedist:'2019',prisma:'5.13.0',prismaClient:'5.13.0',electron:'22.3.27',sharp:'0.32.6'};for(const [k,v] of Object.entries(want)){if(lock[k]!==v)throw new Error('win7 lock '+k+' is '+lock[k]+', expected '+v)}if(pkg.version!=='3.16.0-win7.2')throw new Error('desktop version is '+pkg.version+', expected 3.16.0-win7.2');const pub=JSON.stringify(pkg.build&&pkg.build.publish||'');if(!pub.includes('generic')||!pub.includes('/v3.16.0-win7.2/')||pub.includes('github"'))throw new Error('Win7 auto-update must stay on the pinned generic win7.2 feed, never the main channel: '+pub);if(!pkg.scripts.dist.includes('--publish never'))throw new Error('desktop dist must keep --publish never');console.log('Win7 lock metadata OK: branch/version/PostgreSQL/VC++/auto-update feed pinned')"
+          if ($LASTEXITCODE -ne 0) { throw "Windows 7 lock metadata check failed" }
+          npm --prefix desktop test
+          if ($LASTEXITCODE -ne 0) { throw "Desktop tests (including win7-lock test) failed" }
       - name: Download PostgreSQL 15.2 Windows binaries (EDB, checksum-verified)
         shell: pwsh
         run: |
