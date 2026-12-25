@@ -149,7 +149,7 @@ jobs:
           pnpm --filter @molido/api run typecheck
           pnpm --filter @molido/web run typecheck
           pnpm --filter @molido/web test
-          pnpm --filter @molido/web exec vitest run src/design-guard.spec.tsx
+          pnpm --filter @molido/web exec vitest run src/design-guard.spec.ts
           cd desktop && npm install --ignore-scripts --no-audit --no-fund && npm test
 
   build-publish:
