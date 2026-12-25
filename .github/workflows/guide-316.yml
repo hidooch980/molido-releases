@@ -1,0 +1,96 @@
+name: Guide MOLIDO Store 3.16
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  guide:
+    name: Regenerate Persian guide from real app pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: molido
+          POSTGRES_PASSWORD: molido
+          POSTGRES_DB: molido_guide
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U molido" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://molido:molido@localhost:5432/molido_guide?schema=public
+      JWT_SECRET: ci-placeholder-secret-not-for-production-0123456789
+      NODE_ENV: development
+      VERSION: ${{ 3.16.0 }}
+      CHECKPOINT_DISABLE: "1"
+    steps:
+      - name: Checkout releases repo
+        uses: actions/checkout@v4
+        with:
+          path: releases
+      - name: Checkout private source (read-only token)
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: wave-18-2.6.0
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: source
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: source/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+      - name: Fix Wave panel filenames for Linux guide build (runner only)
+        working-directory: source
+        run: |
+          for n in $(seq 10 18); do cp "apps/web/src/Wave${n}.tsx" "apps/web/src/Wave${n}Panel.tsx"; done
+          sed -i -E "s#from './Wave([0-9]+)'#from './Wave\1Panel'#g" apps/web/src/App.tsx
+      - name: Build API and web, apply migrations, seed sample data
+        working-directory: source
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @molido/contracts --filter @molido/iam-domain --filter @molido/ordering-domain --filter @molido/ui build
+          pnpm --filter @molido/api prisma:generate
+          pnpm --filter @molido/api build
+          pnpm --filter @molido/web exec vite build
+          export PGPASSWORD=molido
+          for d in $(ls apps/api/prisma/migrations | sort); do
+            if [ -f "apps/api/prisma/migrations/$d/migration.sql" ]; then
+              psql -h localhost -U molido -d molido_guide -v ON_ERROR_STOP=1 -q -f "apps/api/prisma/migrations/$d/migration.sql"
+            fi
+          done
+          cd apps/api && node --experimental-strip-types prisma/seed.ts
+      - name: Start API and web, capture every tab, build HTML and PDF guide
+        run: |
+          cd source/apps/api && API_PORT=3300 nohup node dist/main.js > /tmp/guide-api.log 2>&1 &
+          cd "$GITHUB_WORKSPACE"
+          GUIDE_WEB_DIST=source/apps/web/dist nohup node releases/guide/serve.mjs > /tmp/guide-web.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3300/health && break || sleep 2; done
+          curl -sf http://127.0.0.1:3302/ > /dev/null
+          cd releases/guide && npm init -y > /dev/null && npm install --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          cd "$GITHUB_WORKSPACE"
+          GUIDE_SOURCE_DIR=source GUIDE_SHOTS_DIR=guide-shots node releases/guide/capture.mjs
+          pip install --quiet pillow
+          mkdir -p /tmp/guide-fonts
+          curl -sfL -o /tmp/guide-fonts/Vazirmatn-Regular.woff2 https://github.com/rastikerdar/vazirmatn/raw/master/fonts/webfonts/Vazirmatn-Regular.woff2
+          curl -sfL -o /tmp/guide-fonts/Vazirmatn-Bold.woff2 https://github.com/rastikerdar/vazirmatn/raw/master/fonts/webfonts/Vazirmatn-Bold.woff2
+          GUIDE_FONT_DIR=/tmp/guide-fonts python3 releases/guide/build_guide.py guide-shots releases/guide/guide-tabs.json "$VERSION" releases/docs/molido-store-guide-fa.html
+          node releases/guide/print-pdf.mjs "$GITHUB_WORKSPACE/releases/docs/molido-store-guide-fa.html" "$GITHUB_WORKSPACE/releases/docs/molido-store-guide-fa.pdf"
+          ls -lh releases/docs/molido-store-guide-fa.html releases/docs/molido-store-guide-fa.pdf
+      - name: Publish updated guide with this release
+        working-directory: releases
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/molido-store-guide-fa.html docs/molido-store-guide-fa.pdf
+          git diff --cached --quiet && echo "Guide unchanged" || {
+            git commit -m "Guide $VERSION: screenshots and text regenerated from real app pages"
+            git pull --rebase origin main
+            git push
