@@ -69,16 +69,24 @@ jobs:
       - name: Install workspace dependencies
         working-directory: source
         run: pnpm install --frozen-lockfile
-      - name: Download PostgreSQL 16 Windows binaries (EDB, checksum-verified)
+      - name: Download PostgreSQL 15.2 Windows binaries (EDB, checksum-verified)
         shell: pwsh
         run: |
-          $url = "https://get.enterprisedb.com/postgresql/postgresql-16.15-1-windows-x64-binaries.zip"
+          $url = "https://get.enterprisedb.com/postgresql/postgresql-15.2-1-windows-x64-binaries.zip"
           New-Item -ItemType Directory -Force source/desktop/vendor | Out-Null
           Invoke-WebRequest -Uri $url -OutFile source/desktop/vendor/postgresql-win.zip
-          $expected = "25e6fcdfb8caec38691bf461125e7564508760666f7b8e5dc6a5f0818f58f81e"
+          $expected = "1eb278eac5eecdfd1b8659c06d47b3d25035a98d19fe8bd4e371026e0a418983"
           $actual = (Get-FileHash -Algorithm SHA256 source/desktop/vendor/postgresql-win.zip).Hash.ToLower()
           if ($actual -ne $expected) { throw "PostgreSQL zip SHA256 mismatch" }
           Expand-Archive -Path source/desktop/vendor/postgresql-win.zip -DestinationPath source/desktop/vendor/pgsql -Force
+      - name: Download VC++ 2019 redistributable (signature-verified)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force source/desktop/vendor | Out-Null
+          Invoke-WebRequest -Uri "https://aka.ms/vs/16/release/14.29.30157/VC_Redist.x64.exe" -OutFile source/desktop/vendor/vc_redist_2019_x64.exe
+          $sig = Get-AuthenticodeSignature source/desktop/vendor/vc_redist_2019_x64.exe
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw "VC++ 2019 redist signature invalid: $($sig.Status) $($sig.SignerCertificate.Subject)" }
+          Write-Host "VC++ 2019 redist signature verified: $($sig.SignerCertificate.Subject)"
       - name: Build unsigned NSIS installer for Windows 7
         working-directory: source/desktop
         run: |
