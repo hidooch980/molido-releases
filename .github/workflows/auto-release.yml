@@ -222,17 +222,17 @@ jobs:
 
       # Bundled PostgreSQL is not committed (large binary). Fetch the
       # official EnterpriseDB Windows x64 binaries and verify SHA-256.
-      - name: Download PostgreSQL 15.2 Windows binaries (EDB, checksum-verified)
+      - name: Download PostgreSQL 15.2 + 16.16 Windows binaries (EDB, checksum-verified)
         shell: pwsh
         run: |
           $url = "https://get.enterprisedb.com/postgresql/postgresql-15.2-1-windows-x64-binaries.zip"
           New-Item -ItemType Directory -Force source/desktop/vendor | Out-Null
-          Invoke-WebRequest -Uri $url -OutFile source/desktop/vendor/postgresql-win.zip
+          Invoke-WebRequest -Uri $url -OutFile source/desktop/vendor/postgresql-win-15.zip
           $expected = "1eb278eac5eecdfd1b8659c06d47b3d25035a98d19fe8bd4e371026e0a418983"
-          $actual = (Get-FileHash -Algorithm SHA256 source/desktop/vendor/postgresql-win.zip).Hash.ToLower()
+          $actual = (Get-FileHash -Algorithm SHA256 source/desktop/vendor/postgresql-win-15.zip).Hash.ToLower()
           if ($actual -ne $expected) { throw "PostgreSQL zip SHA256 mismatch" }
           Write-Host "PostgreSQL archive verified"
-          Expand-Archive -Path source/desktop/vendor/postgresql-win.zip -DestinationPath source/desktop/vendor/pgsql -Force
+          $url16 = "https://get.enterprisedb.com/postgresql/postgresql-16.16-1-windows-x64-binaries.zip"; Invoke-WebRequest -Uri $url16 -OutFile source/desktop/vendor/postgresql-win-16.zip; $hash16 = (Get-FileHash source/desktop/vendor/postgresql-win-16.zip -Algorithm SHA256).Hash.ToLower(); if ($hash16 -ne "5cdd06f3d26a929ecb36dd931409f51e4181355794a259b90aae8bffc57a9f") { throw "PostgreSQL 16.16 checksum mismatch: $hash16" }
 
       - name: Download VC++ 2019 redistributable (signature-verified)
         shell: pwsh
