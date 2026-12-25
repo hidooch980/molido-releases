@@ -1,0 +1,112 @@
+name: Publish PWA to docs
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: wave-18-2.6.0
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build web PWA
+        run: |
+          corepack enable
+          cd source
+          pnpm install --frozen-lockfile
+          pnpm --filter @molido/web build
+          ls apps/web/dist
+      - name: Copy dist to docs (website index and guide preserved)
+        run: |
+          rm -rf docs/assets
+          cp -r source/apps/web/dist/assets docs/assets
+          cp source/apps/web/dist/sw.js docs/sw.js
+          cp source/apps/web/dist/*-update.json docs/
+          cp source/apps/web/dist/*.webmanifest docs/ 2>/dev/null || true
+          python3 - <<'PY'
+          import re, pathlib
+          dist = pathlib.Path('source/apps/web/dist/index.html').read_text()
+          js = re.search(r'assets/(main-[^"]+\.js)', dist).group(1)
+          css = re.search(r'assets/(main-[^"]+\.css)', dist)
+          for name in ['seller','shop','owner','mobile']:
+              p = pathlib.Path(f'docs/{name}.html')
+              if not p.exists(): continue
+              s = p.read_text()
+              s = re.sub(r'assets/main-[^"]+\.js', f'assets/{js}', s)
+              if css: s = re.sub(r'assets/main-[^"]+\.css', f"assets/{css.group(1)}", s)
+              p.write_text(s)
+          print('PWA assets', js, css.group(1) if css else '-')
+          PY
+          grep -H '"version"' docs/*-update.json; grep CACHE docs/sw.js
+      - name: Commit PWA
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet && echo 'no changes' && exit 0
+          git commit -m "Publish PWA dist to docs (website and guide preserved)"
+          git push
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
