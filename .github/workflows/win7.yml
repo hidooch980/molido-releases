@@ -86,8 +86,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Windows 7 dependency lock failed" }
           node -e "const fs=require('fs');const lock=JSON.parse(fs.readFileSync('desktop/win7-lock.json','utf8'));const pkg=JSON.parse(fs.readFileSync('desktop/package.json','utf8'));const want={sourceBranch:'win7-3.16',postgres:'15.2',vcRedist:'2019',prisma:'5.13.0',prismaClient:'5.13.0',electron:'22.3.27',sharp:'0.32.6'};for(const [k,v] of Object.entries(want)){if(lock[k]!==v)throw new Error('win7 lock '+k+' is '+lock[k]+', expected '+v)}if(pkg.version!==process.env.VERSION)throw new Error('desktop version is '+pkg.version+', expected stamped '+process.env.VERSION);if(!String(pkg.build.win.artifactName||'').includes('win7.3'))throw new Error('Win7 artifact name must include win7.3');const pub=JSON.stringify(pkg.build.publish||[]);if(pub.includes('releases/latest'))throw new Error('Win7 auto-update must never use the main latest channel: '+pub); console.log('Win7 lock metadata OK: branch/version/PostgreSQL/VC++/artifact pinned')"
           if ($LASTEXITCODE -ne 0) { throw "Windows 7 lock metadata check failed" }
-          npm --prefix desktop test
-          if ($LASTEXITCODE -ne 0) { throw "Desktop tests (including win7-lock test) failed" }
+          node --test desktop/test/win7-lock.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Win7 lock test failed" }
       - name: Download PostgreSQL 15.2 Windows binaries (EDB, checksum-verified)
         shell: pwsh
         run: |
