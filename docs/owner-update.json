@@ -1,12 +1,13 @@
 {
   "app": "molido-manager-app",
   "url": "owner.html",
-  "version": "3.16.9",
+  "version": "3.16.10",
   "featuresFa": [
-    "تاریخ کامل شمسی در نوار بالای همه صفحه‌ها: روز هفته، روز، ماه و سال شمسی با ارقام فارسی کنار ساعت زنده و نسخه",
-    "تاریخ کامل هرگز بریده یا پنهان نمی‌شود و در چاپ نمی‌آید"
+    "ویرگول جداکننده هزارگان در همه مبلغ‌ها: صندوق، فاکتور، داشبورد، گزارش، رسید چاپی و اپ‌ها",
+    "ورودی مبلغ هنگام تایپ گروه‌بندی می‌شود و با جداکننده خوانده می‌شود",
+    "تاریخ کامل شمسی در همه جای سیستم؛ هیچ تاریخ میلادی نمی‌ماند"
   ],
-  "reasonFa": "ناصر گفت تاریخ کامل شمسی بشه؛ حالا تاریخ بالای برنامه کامل است، مثل شنبه ۵ دی ۱۴۰۵.",
+  "reasonFa": "خوانایی مبلغ‌ها و تاریخ شمسی کامل طبق دستور ناصر",
   "algorithm": "Ed25519",
-  "signature": "IS9eMzUFLsQD7lLDGLV7cKbUilIebfvB0/sY1DEpOhB1An5Vt6u8cenn6loqPWTJ0BAoJgFXEz5vgyuNqHyCDQ=="
+  "signature": "rTMaG5co3gxRi0CAb3pMHiQWVGj/+JuWm+bEIaH7FWXGJIQ3bXSXRjTKvF7jPed7mO2xUuZsNGsDYb0jdef8DQ=="
 }
