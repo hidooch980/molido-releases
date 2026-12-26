@@ -39,7 +39,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           if ($env:SOURCE_REF -ne "win7-3.16") { throw "Windows 7 is locked to private branch win7-3.16 only; refusing source_ref '$env:SOURCE_REF'. The main/wave branches must never be built or auto-updated into Windows 7." }
-          if ($env:INPUT_VERSION -ne "3.16.0") { throw "Windows 7 is locked to version 3.16.0 (3.16.0-win7.2) only; refusing version '$env:INPUT_VERSION'." }
+          if ($env:INPUT_VERSION -ne "3.16.0") { throw "Windows 7 is locked to version 3.16.0 (3.16.0-win7.3) only; refusing version '$env:INPUT_VERSION'." }
           Write-Host "Windows 7 hard lock: source_ref=win7-3.16 version=3.16.0"
       - name: Checkout private source (read-only token)
         uses: actions/checkout@v4
@@ -73,8 +73,8 @@ jobs:
       - name: Stamp version and pin Electron 22 for Windows 7
         shell: pwsh
         run: |
-          node -e "const fs=require('fs');const p='source/desktop/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version=process.env.VERSION;j.devDependencies.electron='22.3.27';j.devDependencies['electron-builder']='24.13.3';j.build.win.artifactName='molido-store-setup-'+process.env.VERSION+'-win7.2.exe';fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
-          Write-Host "Building Windows 7 version $env:VERSION-win7.2"
+          node -e "const fs=require('fs');const p='source/desktop/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version=process.env.VERSION;j.devDependencies.electron='22.3.27';j.devDependencies['electron-builder']='24.13.3';j.build.win.artifactName='molido-store-setup-'+process.env.VERSION+'-win7.3.exe';fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
+          Write-Host "Building Windows 7 version $env:VERSION-win7.3"
       - name: Install workspace dependencies
         working-directory: source
         run: pnpm install --frozen-lockfile
@@ -84,7 +84,7 @@ jobs:
         run: |
           node desktop/scripts/win7-lock.mjs
           if ($LASTEXITCODE -ne 0) { throw "Windows 7 dependency lock failed" }
-          node -e "const fs=require('fs');const lock=JSON.parse(fs.readFileSync('desktop/win7-lock.json','utf8'));const pkg=JSON.parse(fs.readFileSync('desktop/package.json','utf8'));const want={sourceBranch:'win7-3.16',postgres:'15.2',vcRedist:'2019',prisma:'5.13.0',prismaClient:'5.13.0',electron:'22.3.27',sharp:'0.32.6'};for(const [k,v] of Object.entries(want)){if(lock[k]!==v)throw new Error('win7 lock '+k+' is '+lock[k]+', expected '+v)}if(pkg.version!=='3.16.0-win7.2')throw new Error('desktop version is '+pkg.version+', expected 3.16.0-win7.2');const pub=JSON.stringify(pkg.build&&pkg.build.publish||'');if(!pub.includes('generic')||!pub.includes('/v3.16.0-win7.2/')||pub.includes('github"'))throw new Error('Win7 auto-update must stay on the pinned generic win7.2 feed, never the main channel: '+pub);if(!pkg.scripts.dist.includes('--publish never'))throw new Error('desktop dist must keep --publish never');console.log('Win7 lock metadata OK: branch/version/PostgreSQL/VC++/auto-update feed pinned')"
+          node -e "const fs=require('fs');const lock=JSON.parse(fs.readFileSync('desktop/win7-lock.json','utf8'));const pkg=JSON.parse(fs.readFileSync('desktop/package.json','utf8'));const want={sourceBranch:'win7-3.16',postgres:'15.2',vcRedist:'2019',prisma:'5.13.0',prismaClient:'5.13.0',electron:'22.3.27',sharp:'0.32.6'};for(const [k,v] of Object.entries(want)){if(lock[k]!==v)throw new Error('win7 lock '+k+' is '+lock[k]+', expected '+v)}if(pkg.version!=='3.16.0-win7.3')throw new Error('desktop version is '+pkg.version+', expected 3.16.0-win7.3');const pub=JSON.stringify(pkg.build&&pkg.build.publish||'');if(!pub.includes('generic')||!pub.includes('/v3.16.0-win7.3/')||pub.includes('github"'))throw new Error('Win7 auto-update must stay on the pinned generic win7.3 feed, never the main channel: '+pub);if(!pkg.scripts.dist.includes('--publish never'))throw new Error('desktop dist must keep --publish never');console.log('Win7 lock metadata OK: branch/version/PostgreSQL/VC++/auto-update feed pinned')"
           if ($LASTEXITCODE -ne 0) { throw "Windows 7 lock metadata check failed" }
           npm --prefix desktop test
           if ($LASTEXITCODE -ne 0) { throw "Desktop tests (including win7-lock test) failed" }
@@ -223,7 +223,7 @@ jobs:
       - name: Verify Windows 7 exe
         shell: pwsh
         run: |
-          $exe = "source\desktop\release\molido-store-setup-$env:VERSION-win7.2.exe"
+          $exe = "source\desktop\release\molido-store-setup-$env:VERSION-win7.3.exe"
           if (-not (Test-Path $exe)) { Get-ChildItem source\desktop\release; throw "Windows 7 installer exe not produced" }
           $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
           "EXE_SHA256=$hash" | Out-File -Append $env:GITHUB_ENV
@@ -234,18 +234,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $notes = @"
-          # MOLIDO Store $env:VERSION-win7.2 (Windows 7)
+          # MOLIDO Store $env:VERSION-win7.3 (Windows 7)
           Windows 7 build of MOLIDO Store $env:VERSION (Electron 22). Use this installer only on Windows 7; Windows 10/11 users should install the main $env:VERSION release.
-          - Download: molido-store-setup-$env:VERSION-win7.2.exe
+          - Download: molido-store-setup-$env:VERSION-win7.3.exe
           - SHA256: $env:EXE_SHA256
           - The installer is not code-signed yet; if Windows shows a SmartScreen warning, choose More info and then Run anyway.
           "@
           $notes | Out-File -Encoding utf8 release-notes-win7.md
-          $exe = "source\desktop\release\molido-store-setup-$env:VERSION-win7.2.exe"
-          gh release view "v$env:VERSION-win7.2" --repo "$env:GITHUB_REPOSITORY" *> $null
+          $exe = "source\desktop\release\molido-store-setup-$env:VERSION-win7.3.exe"
+          gh release view "v$env:VERSION-win7.3" --repo "$env:GITHUB_REPOSITORY" *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload "v$env:VERSION-win7.2" $exe --repo "$env:GITHUB_REPOSITORY" --clobber
-            gh release edit "v$env:VERSION-win7.2" --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes-win7.md --prerelease --title "MOLIDO Store $env:VERSION-win7.2 (Windows 7)"
+            gh release upload "v$env:VERSION-win7.3" $exe --repo "$env:GITHUB_REPOSITORY" --clobber
+            gh release edit "v$env:VERSION-win7.3" --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes-win7.md --prerelease --title "MOLIDO Store $env:VERSION-win7.3 (Windows 7)"
           } else {
-            gh release create "v$env:VERSION-win7.2" $exe --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes-win7.md --prerelease --title "MOLIDO Store $env:VERSION-win7.2 (Windows 7)"
+            gh release create "v$env:VERSION-win7.3" $exe --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes-win7.md --prerelease --title "MOLIDO Store $env:VERSION-win7.3 (Windows 7)"
           }
