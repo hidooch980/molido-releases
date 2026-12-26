@@ -5,7 +5,7 @@
    posts MOLIDO_UPDATE_NOW after the user allows download/install and
    the signed manifest verified. First install activates immediately
    (no previous controller), which is the normal PWA path. */
-const CACHE = 'molido-shell-v6-3.16.7';
+const CACHE = 'molido-shell-v6-3.16.8';
 const SHELL_FILES = [
   '',
   'mobile.html',
