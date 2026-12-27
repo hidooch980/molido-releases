@@ -40,7 +40,7 @@ jobs:
             exit 1
           fi
           unzip -o /tmp/delta.zip
-          version=$(node -p "require('./apps/desktop/package.json').version")
+          version=$(node -p "require('./desktop/package.json').version")
           echo "Desktop version after delta: $version"
           test "$version" = "3.16.13"
           sha256sum apps/api/openapi.json > /tmp/openapi-before-regen.sha256
