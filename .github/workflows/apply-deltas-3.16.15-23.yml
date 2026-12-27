@@ -1,0 +1,73 @@
+name: Apply 3.16.15-3.16.23 deltas (temporary)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone private source branch and fetch delta archives branch
+        env:
+          SRC_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+        run: |
+          git clone --branch wave-18-2.6.0 "https://x-access-token:${SRC_TOKEN}@github.com/hidooch980/MOLIDO_RETAIL_SUPERMARKET.git" src
+          cd src
+          git config user.name "molido-delta-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git fetch origin delta-3.16.15-23-temp
+          git log -1 --oneline
+          grep -n '"version"' desktop/package.json | head -2
+          grep -q '"version": "3.16.14"' desktop/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - name: Verify SHAs, apply deltas in order at repo root, regenerate openapi, commit and push
+        run: |
+          cd src
+          apply_delta() {
+            version="$1"
+            file="$2"
+            sha="$3"
+            echo "=== Applying $version from $file ==="
+            git show "FETCH_HEAD:$file" > "/tmp/$file"
+            echo "$sha  /tmp/$file" | sha256sum -c -
+            unzip -Z1 "/tmp/$file" | tee "/tmp/$file.list"
+            if grep -Eq '(^/|^[A-Za-z]:|(^|/)\.\.(/|$))' "/tmp/$file.list"; then
+              echo "Unsafe path in $file"
+              exit 1
+            fi
+            count=$(grep -vc '/$' "/tmp/$file.list")
+            echo "$version delta files: $count"
+            unzip -o -q "/tmp/$file" -d .
+            grep -n '"version"' desktop/package.json | head -2
+            grep -q "\"version\": \"$version\"" desktop/package.json
+            test ! -e "$file"
+          }
+          apply_delta 3.16.15 molido-3.16.15-own-card-delta.zip 2cf76d9f7b1665650d596e6306fb4390e691d1d73bca710b8db46c478cff2b73
+          apply_delta 3.16.16 molido-3.16.16-pos-fix-delta.zip 4d6e3e3c387e0aa6e24308021f2d01e7ca1507e846aad0accb940043a063ad6b
+          apply_delta 3.16.17 molido-3.16.17-pos-auto-delta.zip 93637719866b924ff4f0260ec79bbe46cc78cebba0860bea24a098607eff02cd
+          apply_delta 3.16.18 molido-3.16.18-audit-delta.zip 6e07a6ebfec7165bec885537fbe90cbaccd646eb31c73c1ef202f23d512c32b1
+          apply_delta 3.16.19 molido-3.16.19-store-code-delta.zip 2cb8108b255621279b1ef90526e342787e477ffe22b4f02c8e7f09d092fd4cf0
+          apply_delta 3.16.20 molido-3.16.20-label-printer-delta.zip 3b630d128374891bcfe96023286016b21ad2efe28f90e92eea748cc6baf1074f
+          apply_delta 3.16.21 molido-3.16.21-label-designs-delta.zip 21de8d98636189bbeeecacb36639c25f2679714f3c34105b58144368cd918ec2
+          apply_delta 3.16.22 molido-3.16.22-currency-delta.zip 24d1fad2c43604290898e682ab618cb001bc2102598b551cbd80d98ead8bb92c
+          apply_delta 3.16.23 molido-3.16.23-final-delta.zip a94e010e829555974361d70c43d579518413afe7fb15f9ec663b8efb6877dba5
+          grep -q '"version": "3.16.23"' desktop/package.json
+          echo "=== Changed files before openapi regeneration ==="
+          git status --short
+          pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile
+          pnpm --filter @molido/api build
+          pnpm --filter @molido/api gen-openapi
+          git add -A
+          echo "=== Staged changes ==="
+          git status --short
+          git diff --cached --stat
+          git commit -m "MOLIDO Store 3.16.23 final: apply deltas 3.16.15-3.16.23 in order at repo root + regenerate openapi"
+          git push origin wave-18-2.6.0
+          git log -1 --oneline
