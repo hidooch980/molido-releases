@@ -9,7 +9,7 @@ jobs:
     steps:
       - name: Apply delta to win7-3.16 only
         env:
-          SRC_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+          SRC_TOKEN: ${{ secrets.SOURCE_TOKEN }}
         run: |
           set -euo pipefail
           git clone --branch win7-3.16 --single-branch "https://x-access-token:${SRC_TOKEN}@github.com/hidooch980/MOLIDO_RETAIL_SUPERMARKET.git" src
