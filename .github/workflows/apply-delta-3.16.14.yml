@@ -1,0 +1,54 @@
+name: Apply 3.16.14 delta (temporary)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Clone private source and apply delta
+        env:
+          TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch wave-18-2.6.0 "https://x-access-token:${TOKEN}@github.com/hidooch980/MOLIDO_RETAIL_SUPERMARKET.git" src
+          cd src
+          git fetch --depth 1 origin delta-3.16.14-temp
+          git show FETCH_HEAD:molido-3.16.14-cartbecart-delta.zip > /tmp/delta.zip
+          echo "070c38c2fd9a743eea5aa52912c6db3a4920c7ba5f025a2564b7b3ea16553c9f  /tmp/delta.zip" | sha256sum -c -
+          unzip -Z1 /tmp/delta.zip | tee /tmp/delta-files.txt
+          if grep -Eq '(^/|(^|/)\.\.(/|$))' /tmp/delta-files.txt; then echo "Unsafe path in delta"; exit 1; fi
+          count=$(grep -vc '/$' /tmp/delta-files.txt || true)
+          echo "Delta file count: $count"
+          test "$count" -eq 20
+          unzip -o /tmp/delta.zip -d .
+          grep -q '"version": "3.16.14"' desktop/package.json
+          echo "Desktop version 3.16.14 confirmed"
+          git status --porcelain
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regenerate openapi specs if outdated
+        working-directory: src
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@9.15.0 --activate
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm --filter @molido/api build
+          node apps/api/scripts/gen-openapi.mjs
+          git status --porcelain
+      - name: Commit and push to wave-18-2.6.0
+        working-directory: src
+        run: |
+          set -euo pipefail
+          git config user.name "hidooch980"
+          git config user.email "hidooch980@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 1; fi
+          git diff --cached --stat
+          git commit -m "MOLIDO Store 3.16.14: cartbecart delta (20 files) + regenerate openapi"
+          git push origin HEAD:wave-18-2.6.0
+
