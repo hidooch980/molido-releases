@@ -21,7 +21,7 @@ jobs:
         with:
           repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
           ref: wave-18-2.6.0
-          token: ${{ secrets.MOLIDO_SOURCE_TOKEN }}
+          token: ${{ secrets.SOURCE_TOKEN }}
           fetch-depth: 0
       - name: Verify and apply delta at repo root
         shell: bash
