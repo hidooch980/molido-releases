@@ -1,0 +1,69 @@
+name: Apply 3.16.24 delta (temporary)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apply-delta-3.16.24
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Clone private source, verify and apply delta at repo root
+        env:
+          SOURCE_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$SOURCE_TOKEN"
+          git clone --branch wave-18-2.6.0 --single-branch "https://x-access-token:${SOURCE_TOKEN}@github.com/hidooch980/MOLIDO_RETAIL_SUPERMARKET.git" source
+          cd source
+          git fetch --depth=1 origin delta-3.16.24-temp
+          BEFORE="$(node -p "require('./desktop/package.json').version")"
+          echo "Version before: $BEFORE"
+          test "$BEFORE" = "3.16.23"
+          git show FETCH_HEAD:molido-3.16.24-gaps-delta.zip > /tmp/molido-3.16.24-gaps-delta.zip
+          echo "8849761ffe9c8a8c82ee8ee022ca9d389fc6d762b040ca5de00aa36a279b9e13  /tmp/molido-3.16.24-gaps-delta.zip" | sha256sum -c -
+          unzip -Z1 /tmp/molido-3.16.24-gaps-delta.zip > /tmp/delta-files.txt
+          cat /tmp/delta-files.txt
+          COUNT="$(grep -vc '/$' /tmp/delta-files.txt || true)"
+          echo "Delta file count: $COUNT"
+          test "$COUNT" = "31"
+          if grep -Eq '(^/|(^|/)\.\.(/|$)|\\)' /tmp/delta-files.txt; then
+            echo "Unsafe path in delta archive" >&2
+            exit 1
+          fi
+          unzip -o /tmp/molido-3.16.24-gaps-delta.zip
+          AFTER="$(node -p "require('./desktop/package.json').version")"
+          echo "Version after: $AFTER"
+          test "$AFTER" = "3.16.24"
+          test ! -e molido-3.16.24-gaps-delta.zip
+          git status --short
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build API and generate OpenAPI
+        working-directory: source
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@9.15.0 --activate
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm --filter @molido/api build
+          node 30_TEST_LAB/dast/gen-openapi.mjs
+      - name: Commit and push to wave-18-2.6.0
+        working-directory: source
+        run: |
+          set -euo pipefail
+          git config user.name "hidooch980"
+          git config user.email "hidooch980@users.noreply.github.com"
+          git add -A
+          git status --short
+          git diff --cached --stat
+          if git diff --cached --quiet; then
+            echo "No changes to commit" >&2
+            exit 1
+          fi
+          git commit -m "MOLIDO Store 3.16.24: apply gaps delta (31 files) at repo root" -m "SHA-256 8849761ffe9c8a8c82ee8ee022ca9d389fc6d762b040ca5de00aa36a279b9e13 verified. API build and OpenAPI generation checked; generated outputs are git-ignored."
+          git push origin HEAD:wave-18-2.6.0
