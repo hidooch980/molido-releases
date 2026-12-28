@@ -1,13 +1,11 @@
 {
   "app": "molido-seller-app",
   "url": "seller.html",
-  "version": "3.16.24",
+  "version": "3.16.25",
   "featuresFa": [
-    "ممیزی کامل کمبودها و اصلاح خطای مبلغ ریال/تومان در ورودی‌ها",
-    "انبارگردانی ورودی انقضا و قیمت فروش گرفت",
-    "چاپ روی چک ریال و تاریخ شمسی کامل شد"
+    "هر چهار مدل منو قابل انتخاب شد: کشوی جمع‌شونده شیشه‌ای، شناور جزیره‌ای، نوار پایین موبایلی و مینیمال خطی آیکنی، هر چهار با حالت شب و روز"
   ],
-  "reasonFa": "ناصر گفت کمبودها چک کن؛ موارد ریز و امن اصلاح شد و موارد قراردادی/سخت‌افزاری جدا ماند.",
+  "reasonFa": "ناصر گفت عالی همینجوری؛ فقط طراحی، ساختار و عملکرد دست نخورد.",
   "algorithm": "Ed25519",
-  "signature": "ysS3O9wemCXxwEBKvhIfh5FldYFoHuwRwAjhj4B0mXMyVxx73NR1FyRv+XdA/Rb8upIUNZY30rqNKEQ6klqdDQ=="
+  "signature": "BuR4DsC14yBOWGRsVD+YoVWgxi9DfUwnig7HyFuFtn6YAQdXNkE6Y187Z0eZ973s+0pcQuD4R3GDOcSUcmm0AA=="
 }
