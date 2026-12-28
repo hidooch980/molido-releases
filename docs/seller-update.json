@@ -1,12 +1,12 @@
 {
   "app": "molido-seller-app",
   "url": "seller.html",
-  "version": "3.16.29",
+  "version": "3.16.30",
   "featuresFa": [
-    "ثبت ایران‌کد بدون قیمت: قیمت ملاک ثبت نیست و کالا بدون قیمت ثبت می‌شود",
-    "قیمت فقط با فاکتور خرید یا انبارگردانی می‌آید؛ کالای بی‌قیمت فروخته نمی‌شود"
+    "ثبت دستی سریع کالا، مشتری، تأمین‌کننده، دسته و برند با اعتبارسنجی فارسی",
+    "ثبت دستی دسته و برند تازه داخل فرم کالا"
   ],
-  "reasonFa": "در ثبت ایران‌کد قیمت خواسته نمی‌شود تا فاکتور خرید یا انبارگردانی قیمت را بنشاند.",
+  "reasonFa": "ناصر گفت هر قسمت نیاز به ثبت دستی هست اضافه کن.",
   "algorithm": "Ed25519",
-  "signature": "dpRJEpvm2/MGKjTrZM0achkewfxkDozSLpCvUYZFIQ9hi929vxBQ/MOimqFJt/mBXASQQPGsQZfd6q1SYsYhDw=="
+  "signature": "+vy46SDia6EO6BBP3vwieGPL9tFgg9xy0DBMNjvRN31/FYukyRVv/9pKDBwtq7u4ZVeAWHEmGvuv7HUDLOJsCQ=="
 }
