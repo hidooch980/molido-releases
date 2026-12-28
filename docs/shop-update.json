@@ -1,12 +1,12 @@
 {
   "app": "molido-customer-shop",
   "url": "shop.html",
-  "version": "3.16.30",
+  "version": "3.16.31",
   "featuresFa": [
-    "ثبت دستی سریع کالا، مشتری، تأمین‌کننده، دسته و برند با اعتبارسنجی فارسی",
-    "ثبت دستی دسته و برند تازه داخل فرم کالا"
+    "انتخاب نوع کسب‌وکار جدا و واضح: فروشگاه یا بنک‌دار و عمده‌فروش، هر بار فقط یکی فعال",
+    "قیمت عمده پلکانی، حداقل سفارش، فاکتور رسمی و تسویه چک با حالت شب و روز"
   ],
-  "reasonFa": "ناصر گفت هر قسمت نیاز به ثبت دستی هست اضافه کن.",
+  "reasonFa": "ناصر گفت بنک‌داری و فروشگاه با هم نباشد؛ انتخاب جدا و واضح شد و صفحه‌ها همان یکیِ فعال را نشان می‌دهند.",
   "algorithm": "Ed25519",
-  "signature": "AbwwB47O1nuf06mgLzIo9KoSweh37sRHIBmCQW7Fnp+T6Z4yssSxPTXIBL1ik0MLEi9IuK/W+huYV/WisumkDw=="
+  "signature": "7+QpNUAETUMqBUtSYQnguV0Sw/o6cwPp/KruXxf8csl+BHyrynjHkwMpqJ2+Dg4Lq9yCFVYOmDS9fYScn2gQDg=="
 }
