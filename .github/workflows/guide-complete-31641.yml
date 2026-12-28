@@ -1,15 +1,15 @@
-name: Guide complete 3.16.40
+name: Guide complete 3.16.41
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'guide/guide-complete-3.16.40-fa.md'
+      - 'guide/guide-complete-3.16.41-fa.md'
       - 'guide/build_complete_guide.py'
-      - '.github/workflows/guide-complete-31640.yml'
+      - '.github/workflows/guide-complete-31641.yml'
 permissions:
   contents: write
 concurrency:
-  group: guide-complete-31640
+  group: guide-complete-31641
   cancel-in-progress: false
 jobs:
   build:
@@ -59,7 +59,7 @@ jobs:
       - name: Verify
         run: |
           grep -c 'data:image' docs/molido-store-guide-fa.html
-          grep -o '3.16.40' docs/molido-store-guide-fa.html | head -1
+          grep -o '3.16.41' docs/molido-store-guide-fa.html | head -1
           ls -lh docs/molido-store-guide-fa.html docs/molido-store-guide-fa.pdf
           head -c 4 docs/molido-store-guide-fa.pdf; echo
       - name: Commit guide
@@ -67,5 +67,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs/molido-store-guide-fa.html docs/molido-store-guide-fa.pdf
-          git diff --cached --quiet || git commit -m 'Guide 3.16.40: publish complete guide with photos and PDF'
+          git diff --cached --quiet || git commit -m 'Guide 3.16.41: publish complete guide with photos and PDF'
           git push
