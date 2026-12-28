@@ -46,6 +46,17 @@ async function launch() {
     await later.click(); await page.waitForTimeout(800);
   }
 }
+async function setWholesale(on) {
+  // 3.16.33: wave11/wave18 nav entries render only in wholesale mode.
+  const changed = await page.evaluate((want) => {
+    const b = document.querySelector('button.wholesale-toggle');
+    if (!b) return 'missing';
+    if ((b.getAttribute('aria-checked') === 'true') !== want) { b.click(); return 'clicked'; }
+    return 'already';
+  }, on);
+  console.log('wholesale', on ? 'on' : 'off', changed);
+  if (changed === 'clicked') await page.waitForTimeout(1500);
+}
 await launch();
 const results = [];
 for (const [i, t] of tabs.entries()) {
@@ -56,6 +67,7 @@ for (const [i, t] of tabs.entries()) {
       // 2.20 top dropdown navigation: tab buttons render only while their
       // section dropdown is open, so open each topnav menu until the tab
       // button (matched by aria-label) appears, then click it.
+      if (t.tab === 'wave11' || t.tab === 'wave18') await setWholesale(true);
       let clicked = false;
       for (let menu = -1; menu < 8 && !clicked; menu++) {
         clicked = await page.evaluate(({ label, menu }) => {
@@ -81,7 +93,7 @@ for (const [i, t] of tabs.entries()) {
       await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, .content, .page').forEach((el) => { el.scrollTop = 0; }); });
       await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(OUT, name), timeout: 20000, animations: 'disabled' });
-      results.push({ ...t, file: name }); done = true; console.log('OK', t.tab);
+      results.push({ ...t, file: name }); done = true; if (t.tab === 'wave18') await setWholesale(false); console.log('OK', t.tab);
     } catch (e) {
       console.log('ERR', t.tab, attempt, String(e).slice(0, 140));
       if (attempt === 0) { try { await browser.close(); } catch {} await launch(); }
