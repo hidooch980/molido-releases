@@ -86,7 +86,7 @@ table{{width:100%;border-collapse:collapse}}td,th{{border:1px solid #e3ddd0;padd
 <h1>راهنمای کامل مولیدو فروشگاه</h1>
 <p>آموزش تب‌به‌تب همه بخش‌های برنامه، با عکس واقعی خود نرم‌افزار. این راهنما با هر نسخه تازه برنامه، خودکار به‌روز می‌شود؛ عکس‌ها و فهرست تب‌ها از همان نسخه گرفته شده‌اند و داده‌های داخل عکس‌ها نمونه‌اند.</p>
 <p><a class="btn" href="https://github.com/hidooch980/molido-releases/releases/download/v{version}/molido-store-setup-{version}.exe">دانلود مستقیم مولیدو فروشگاه — نسخه {fa(version)}</a>
-<a class="btn" href="https://hidooch980.github.io/molido-releases/guide/molido-store-guide-fa.pdf">نسخه PDF همین راهنما</a></p></div>
+<a class="btn" href="https://hidooch980.github.io/molido-releases/molido-store-guide-fa.pdf">نسخه PDF همین راهنما</a></p></div>
 
 <section><h3>نصب و راه‌اندازی اول</h3>
 <ol>
