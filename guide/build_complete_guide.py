@@ -49,7 +49,7 @@ def repl(m):
     path, how = resolve(src); count[0] += 1
     print('photo', count[0], src, '->', path, how)
     if path is None: return m.group(0)
-    return '<figure><img src="' + data_uri(path) + '" alt="' + html.escape(alt, quote=True) + '" loading="lazy"><figcaption>' + html.escape(alt) + '</figcaption></figure>'
+    return '<figure><img src="' + data_uri(path) + '" alt="' + html.escape(alt, quote=True) + '" loading="lazy"></figure>'
 text2 = re.sub(r'!\[([^\]]*)\]\(([^)]+)\)', repl, text)
 body = markdown.markdown(text2, extensions=['tables','toc','sane_lists'])
 title_m = re.search(r'^#\s+(.+)$', text, re.M)
