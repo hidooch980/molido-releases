@@ -24,9 +24,9 @@ jobs:
       - name: Extract tab photos from current guide
         run: |
           python3 - <<'PY'
-          import base64, json, re
+          import base64, json, re, urllib.request
           from pathlib import Path
-          html = Path('docs/molido-store-guide-fa.html').read_text(encoding='utf-8', errors='ignore')
+          html = urllib.request.urlopen('https://raw.githubusercontent.com/hidooch980/molido-releases/07abd6a5a8e616b54bc66eb614d47229a6ad3e2f/docs/molido-store-guide-fa.html').read().decode('utf-8', 'ignore')
           imgs = re.findall(r'data:image/(?:jpeg|png);base64,([A-Za-z0-9+/=]+)', html)
           tabs = json.load(open('guide/guide-tabs.json', encoding='utf-8'))
           print('embedded images', len(imgs), 'tabs', len(tabs))
