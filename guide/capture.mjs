@@ -47,15 +47,36 @@ async function launch() {
   }
 }
 async function setWholesale(on) {
-  // 3.16.33: wave11/wave18 nav entries render only in wholesale mode.
-  const changed = await page.evaluate((want) => {
-    const b = document.querySelector('button.wholesale-toggle');
-    if (!b) return 'missing';
-    if ((b.getAttribute('aria-checked') === 'true') !== want) { b.click(); return 'clicked'; }
-    return 'already';
-  }, on);
-  console.log('wholesale', on ? 'on' : 'off', changed);
-  if (changed === 'clicked') await page.waitForTimeout(1500);
+  // 3.16.41: wholesale toggle lives in Settings, not the top bar.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const changed = await page.evaluate((want) => {
+      const b = document.querySelector("button.wholesale-toggle");
+      if (b == null) return "missing";
+      if ((b.getAttribute("aria-checked") === "true") === want) return "already";
+      b.click(); return "clicked";
+    }, on);
+    if (changed === "missing") {
+      let opened = false;
+      for (let menu = -1; menu < 8; menu++) {
+        if (opened) break;
+        opened = await page.evaluate(({ label, menu }) => {
+          const find = () => [...document.querySelectorAll("button")].find((x) => x.getAttribute("aria-label") === label) || [...document.querySelectorAll("nav button, aside button, button")].find((x) => x.innerText.trim() === label);
+          let b = find();
+          if (b == null && menu >= 0) { const menus = [...document.querySelectorAll("button.topnav-menu")]; if (menus[menu]) menus[menu].click(); b = find(); }
+          if (b == null) return false;
+          b.scrollIntoView({ block: "center" }); b.click(); return true;
+        }, { label: "تنظیمات", menu });
+        if (opened === false) await page.waitForTimeout(350);
+      }
+      console.log("wholesale settings nav", opened);
+      await page.waitForTimeout(1300);
+      continue;
+    }
+    console.log("wholesale", on ? "on" : "off", changed);
+    if (changed === "clicked") await page.waitForTimeout(1500);
+    return;
+  }
+  console.log("wholesale", on ? "on" : "off", "missing");
 }
 await launch();
 const results = [];
