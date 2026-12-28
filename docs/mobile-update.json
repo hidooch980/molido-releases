@@ -1,12 +1,12 @@
 {
   "app": "molido-warehouse-app",
   "url": "mobile.html",
-  "version": "3.16.31",
+  "version": "3.16.32",
   "featuresFa": [
-    "انتخاب نوع کسب‌وکار جدا و واضح: فروشگاه یا بنک‌دار و عمده‌فروش، هر بار فقط یکی فعال",
-    "قیمت عمده پلکانی، حداقل سفارش، فاکتور رسمی و تسویه چک با حالت شب و روز"
+    "قابلیت بنک‌داری و عمده‌فروشی کلید روشن/خاموش واضح شد، نه چرخش",
+    "خاموش یعنی فقط فروشگاه و هیچ بخش بنک‌داری دیده نمی‌شود"
   ],
-  "reasonFa": "ناصر گفت بنک‌داری و فروشگاه با هم نباشد؛ انتخاب جدا و واضح شد و صفحه‌ها همان یکیِ فعال را نشان می‌دهند.",
+  "reasonFa": "ناصر گفت قابلیت خاموش روشن باشد نه چرخش؛ کلید روشن/خاموش جای انتخاب دو دکمه‌ای را گرفت.",
   "algorithm": "Ed25519",
-  "signature": "vXVpTG5hQgnJ+ndbj5WkZVpKOB9TqhuueTd35o+r/EREXIm9/w+4bO10rZC1qesQ7STxB+Mx6LaSI3Oyl+IaDQ=="
+  "signature": "01lcyW/W05NkE7sbkQD/HI4scuC7+O/Hi5kAi3oVqx7mDD/XtkBnd3bCdXemVfubTE/afO6iaRa6Oi7LButBBQ=="
 }
