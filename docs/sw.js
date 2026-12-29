@@ -1,11 +1,13 @@
 /* MOLIDO PWA service worker (customer + manager + warehouse + seller apps):
-   app-shell cache, network-first API and HTML. Queued companion ops live
-   in IndexedDB, never in this cache.
+   app-shell cache only. API responses and authenticated requests are
+   NEVER cached: prices/stock/orders are live, and a cached customer or
+   manager response on a shared device is a data leak. Queued companion
+   ops live in IndexedDB, never in this cache.
    Update policy: a new worker WAITS; it takes over only when the app
    posts MOLIDO_UPDATE_NOW after the user allows download/install and
    the signed manifest verified. First install activates immediately
    (no previous controller), which is the normal PWA path. */
-const CACHE = 'molido-shell-v6-3.16.43';
+const CACHE = 'molido-shell-v7-3.16.62';
 const SHELL_FILES = [
   '',
   'mobile.html',
@@ -36,6 +38,12 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'MOLIDO_UPDATE_NOW') {
     self.skipWaiting();
   }
+  if (event.data && event.data.type === 'MOLIDO_CLEAR_CACHES') {
+    // Logout / shared-device handover: drop every shell cache copy.
+    event.waitUntil(
+      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))),
+    );
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -47,9 +55,23 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const STATIC_EXT = /\.(?:js|css|png|jpg|jpeg|webp|svg|ico|woff2?|webmanifest)$/;
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
+  // Cross-origin: never intercepted, never cached.
+  if (url.origin !== self.location.origin) return;
+  // API and authenticated requests: network only. No cache read, no
+  // cache write — customer/manager data must not persist in Cache Storage.
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.includes('/api/') ||
+    event.request.headers.has('authorization') ||
+    event.request.headers.has('x-customer-token')
+  ) {
+    return;
+  }
   // Signed update manifests and app HTML: always freshest first so a new
   // signed version is seen at once; cache only as offline fallback.
   if (
@@ -70,22 +92,9 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-  if (url.pathname.startsWith('/api/')) {
-    // Live prices/stock/orders: network first, cache only as offline fallback for catalog.
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          if (url.pathname.includes('/catalog') && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(event.request, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(event.request)),
-    );
-    return;
-  }
-  // Hashed build assets and icons: cache-first.
+  // Only same-origin static build assets and icons are cache-first.
+  // Anything else (unknown paths, JSON data) goes to the network.
+  if (!STATIC_EXT.test(url.pathname)) return;
   event.respondWith(
     caches.match(event.request).then(
       (hit) =>
