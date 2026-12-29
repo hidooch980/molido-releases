@@ -24,7 +24,7 @@ jobs:
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vs = & $vswhere -latest -property installationPath
           Push-Location source/tools/smart-installer
-          cmd /c "`"$vs\VC\Auxiliary\Build\vcvarsall.bat`" x86 && cl /nologo /O2 /MT /D_WIN32_WINNT=0x0601 /Fe:molido-dl.exe molido-dl.c /link winhttp.lib bcrypt.lib"
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvarsall.bat`" x86 && cl /nologo /O2 /MT /D_WIN32_WINNT=0x0601 /Fe:molido-dl.exe molido-dl.c /link wininet.lib bcrypt.lib"
           if ($LASTEXITCODE -ne 0) { throw "cl failed $LASTEXITCODE" }
           Pop-Location
       - name: Build smart installer v4
