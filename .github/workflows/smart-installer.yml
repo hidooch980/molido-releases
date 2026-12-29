@@ -1,36 +1,53 @@
 name: Smart installer MOLIDO Store
-
 on:
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout smart installer v4 source
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: wave-18-2.6.0
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: source
+          sparse-checkout: tools/smart-installer
       - name: Install NSIS
         run: choco install nsis -y --no-progress
-      - name: Build smart installer v3
+      - name: Compile download helper (x86, Win7 compatible)
         shell: pwsh
         run: |
-          & "C:\Program Files (x86)\NSIS\makensis.exe" smart-installer\molido-smart-installer.nsi
-          $exe = Get-ChildItem -Recurse -Filter molido-store-smart-setup.exe | Select-Object -First 1
-          if (-not $exe) { throw "installer not built" }
-          Copy-Item $exe.FullName .\molido-store-smart-setup.exe -Force
-          Get-FileHash .\molido-store-smart-setup.exe -Algorithm SHA256
-      - name: Publish smart installer v3 release
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -property installationPath
+          Push-Location source/tools/smart-installer
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvarsall.bat`" x86 && cl /nologo /O2 /MT /D_WIN32_WINNT=0x0601 /Fe:molido-dl.exe molido-dl.c /link winhttp.lib bcrypt.lib"
+          if ($LASTEXITCODE -ne 0) { throw "cl failed $LASTEXITCODE" }
+          Pop-Location
+      - name: Build smart installer v4
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = "MOLIDO Store smart unified online installer v3. Detects Windows version and downloads the matching MOLIDO Store installer (main or Win7) from the installer manifest, verifies SHA-256, then runs it. Fallback: 3.16.0 / 3.16.0-win7.2."
-          gh release view installer-v3 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            gh release create installer-v3 .\molido-store-smart-setup.exe --title "MOLIDO Store smart installer v3" --notes $notes
-          } else {
-            gh release upload installer-v3 .\molido-store-smart-setup.exe --clobber
-            gh release edit installer-v3 --title "MOLIDO Store smart installer v3" --notes $notes
-          }
+          Push-Location source/tools/smart-installer
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" molido-smart-installer.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed $LASTEXITCODE" }
+          Pop-Location
+          Copy-Item source/tools/smart-installer/molido-store-smart-setup.exe . -Force
+          $h = (Get-FileHash molido-store-smart-setup.exe -Algorithm SHA256).Hash.ToLower()
+          $s = (Get-Item molido-store-smart-setup.exe).Length
+          "SHA256=$h" | Out-File $env:GITHUB_ENV -Append
+          "SIZE=$s" | Out-File $env:GITHUB_ENV -Append
+          Write-Host "smart installer v4 size=$s sha256=$h"
+      - name: Publish smart installer release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: smart-installer
+          name: MOLIDO Store Smart Installer v4
+          prerelease: true
+          body: |
+            Smart installer v4: detects Windows version, downloads the matching MOLIDO Store installer (main or Windows 7 legacy) from the manifest with SHA-256 verification and resume support.
+            Size: ${{ env.SIZE }} bytes
+            SHA-256: ${{ env.SHA256 }}
+          files: molido-store-smart-setup.exe
