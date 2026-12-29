@@ -4,14 +4,14 @@ import markdown
 from PIL import Image
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('guide-shots')
-MD = Path('guide/guide-complete-3.16.41-fa.md')
+MD = Path('guide/guide-complete-3.16.42-fa.md')
 OUT = Path('docs/molido-store-guide-fa.html')
 MAP = {
  'my-molido-exact.png':'myMolido',
  'molido-2027-home-night-preview.png':'home','molido-2027-home-day-preview.png':'home','home-real-3.16.40.png':'home',
  'settings-hub-3.16.38.png':'displaySettings','menu-models-sheet.png':'displaySettings','frosted-glass-theme.png':'displaySettings','themes-new-3.16.37.png':'displaySettings',
  'molido-2027-kiosk-night-preview.png':'kiosk','molido-2027-kiosk-day-preview.png':'kiosk',
- 'molido-2027-pos-night-preview.png':'till','molido-2027-pos-day-preview.png':'till','pos-real-3.16.40.png':'till',
+ 'molido-2027-pos-night-preview.png':'till','molido-pos-mahak-white-night.png':'till','molido-pos-mahak-white-day.png':'till','molido-2027-pos-day-preview.png':'till','pos-real-3.16.40.png':'till',
  'molido-2027-invoice-night-preview.png':'sales','molido-2027-invoice-day-preview.png':'sales',
  'customer-shop-app-live.png':'shopPlus','seller-app-home-3.16.38.png':'commercePlus','customer-app-email-mo-connect.png':'shopPlus',
  'goods-persian-names.png':'catalog','iranian-goods-real-photos.png':'catalog','irancode-card.png':'catalog','foreign-lookup-card.png':'catalog','register-iranian-card.png':'catalog','register-foreign-card.png':'catalog',
@@ -53,9 +53,9 @@ def repl(m):
 text2 = re.sub(r'!\[([^\]]*)\]\(([^)]+)\)', repl, text)
 body = markdown.markdown(text2, extensions=['tables','toc','sane_lists'])
 title_m = re.search(r'^#\s+(.+)$', text, re.M)
-title = title_m.group(1).strip() if title_m else 'MOLIDO Store Guide 3.16.41'
+title = title_m.group(1).strip() if title_m else 'MOLIDO Store Guide 3.16.42'
 css = 'body{font-family:Vazirmatn,Tahoma,sans-serif;max-width:980px;margin:0 auto;padding:24px;line-height:2;color:#1c2430;background:#f7f8fa}h1,h2,h3{line-height:1.6}img{max-width:100%;height:auto;border-radius:12px;border:1px solid #ddd}figure{margin:20px 0;text-align:center}figcaption{color:#555;font-size:.92em}table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}td,th{border:1px solid #ccc;padding:6px 10px}code{direction:ltr;unicode-bidi:embed}pre{direction:ltr;text-align:left;overflow-x:auto;background:#111;color:#eee;padding:12px;border-radius:8px}blockquote{border-right:4px solid #0a7;padding:4px 14px;background:#eef8f3}@media print{body{background:#fff;max-width:none}figure{break-inside:avoid}}'
-page = '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + html.escape(title) + '</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css"><style>' + css + '</style></head><body><p><a href="molido-store-guide-fa.pdf">PDF</a> | 3.16.41</p>' + body + '</body></html>'
+page = '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + html.escape(title) + '</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css"><style>' + css + '</style></head><body><p><a href="molido-store-guide-fa.pdf">PDF</a> | 3.16.42</p>' + body + '</body></html>'
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(page, encoding='utf-8')
 print('wrote', OUT, len(page), 'photos', count[0])
