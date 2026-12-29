@@ -1,0 +1,1 @@
+import{b as r,s as a,k as e}from"./a11y-3.16.36-Dlvnav5f.js";async function s(){try{const t=await r.displaySettings();return a(t.currencyUnit),e(t.calendar),!0}catch{return!1}}export{s as applyServerDisplaySettings};
