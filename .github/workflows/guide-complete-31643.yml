@@ -1,15 +1,15 @@
-name: Guide complete 3.16.42
+name: Guide complete 3.16.43
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'guide/guide-complete-3.16.42-fa.md'
+      - 'guide/guide-complete-3.16.43-fa.md'
       - 'guide/build_complete_guide.py'
-      - '.github/workflows/guide-complete-31642.yml'
+      - '.github/workflows/guide-complete-31643.yml'
 permissions:
   contents: write
 concurrency:
-  group: guide-complete-31642
+  group: guide-complete-31643
   cancel-in-progress: false
 jobs:
   build:
@@ -26,7 +26,7 @@ jobs:
           python3 - <<'PY'
           import base64, json, re, urllib.request
           from pathlib import Path
-          html = urllib.request.urlopen('https://raw.githubusercontent.com/hidooch980/molido-releases/95a34d473ca26c4c6b71504d246eaaf31344aa0f/docs/molido-store-guide-fa.html').read().decode('utf-8', 'ignore')
+          html = urllib.request.urlopen('https://raw.githubusercontent.com/hidooch980/molido-releases/3a974f14f06f4aac137ea15f6b3fdc5dcb4e2474/docs/molido-store-guide-fa.html').read().decode('utf-8', 'ignore')
           imgs = re.findall(r'data:image/(?:jpeg|png);base64,([A-Za-z0-9+/=]+)', html)
           tabs = json.load(open('guide/guide-tabs.json', encoding='utf-8'))
           print('embedded images', len(imgs), 'tabs', len(tabs))
@@ -59,7 +59,7 @@ jobs:
       - name: Verify
         run: |
           grep -c 'data:image' docs/molido-store-guide-fa.html
-          grep -o '3.16.42' docs/molido-store-guide-fa.html | head -1
+          grep -o '3.16.43' docs/molido-store-guide-fa.html | head -1
           ls -lh docs/molido-store-guide-fa.html docs/molido-store-guide-fa.pdf
           head -c 4 docs/molido-store-guide-fa.pdf; echo
       - name: Commit guide
@@ -67,5 +67,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs/molido-store-guide-fa.html docs/molido-store-guide-fa.pdf
-          git diff --cached --quiet || git commit -m 'Guide 3.16.42: publish complete guide with photos and PDF'
+          git diff --cached --quiet || git commit -m 'Guide 3.16.43: publish complete guide with photos and PDF'
           git push
