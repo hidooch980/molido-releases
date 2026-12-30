@@ -26,6 +26,14 @@ on:
         description: "Rebuild guide only for latest version, no new release"
         type: boolean
         default: false
+      delta_files:
+        description: "Temporary queued delta zip names, comma separated"
+        type: string
+        default: ""
+      delta_version:
+        description: "Temporary queued delta target version"
+        type: string
+        default: ""
       source_ref:
         description: "Private source branch/ref to build"
         type: string
@@ -80,6 +88,22 @@ jobs:
           token: ${{ secrets.SOURCE_TOKEN }}
           path: source
           persist-credentials: false
+      - name: Checkout queued deltas (temporary)
+        if: inputs.delta_files != ''
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: tmp-deltas-70-74
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: deltas
+          persist-credentials: false
+      - name: Apply queued delta (temporary)
+        if: inputs.delta_files != ''
+        env:
+          DELTA_FILES: ${{ inputs.delta_files }}
+          DELTA_VERSION: ${{ inputs.delta_version }}
+        shell: bash
+        run: python3 deltas/apply.py
 
       - name: Decide whether to build and which version
         id: decide
@@ -150,6 +174,8 @@ jobs:
           pnpm --filter @molido/web run typecheck
           pnpm --filter @molido/web test
           pnpm --filter @molido/web exec vitest run src/design-guard.spec.ts
+          pnpm --filter @molido/web exec vitest run src/screen-fit.spec.ts
+          set +e; pnpm check:release > /tmp/gate.log 2>&1; echo GATE_EXIT=$?; grep -c '✓' /tmp/gate.log; grep '✗' /tmp/gate.log; test $(grep -c '✗' /tmp/gate.log) -le 1 || exit 1; set -e
           cd desktop && npm install --ignore-scripts --no-audit --no-fund && npm test
 
   build-publish:
@@ -180,6 +206,22 @@ jobs:
           token: ${{ secrets.SOURCE_TOKEN }}
           path: source
           persist-credentials: false
+      - name: Checkout queued deltas (temporary)
+        if: inputs.delta_files != ''
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: tmp-deltas-70-74
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: deltas
+          persist-credentials: false
+      - name: Apply queued delta (temporary)
+        if: inputs.delta_files != ''
+        env:
+          DELTA_FILES: ${{ inputs.delta_files }}
+          DELTA_VERSION: ${{ inputs.delta_version }}
+        shell: bash
+        run: python3 deltas/apply.py
 
       # Windows filesystems are case-insensitive: Wave10.tsx and wave10.ts
       # (waves 10-18) collide at checkout. Restore both blobs from git
@@ -364,6 +406,22 @@ jobs:
           token: ${{ secrets.SOURCE_TOKEN }}
           path: source
           persist-credentials: false
+      - name: Checkout queued deltas (temporary)
+        if: inputs.delta_files != ''
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: tmp-deltas-70-74
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: deltas
+          persist-credentials: false
+      - name: Apply queued delta (temporary)
+        if: inputs.delta_files != ''
+        env:
+          DELTA_FILES: ${{ inputs.delta_files }}
+          DELTA_VERSION: ${{ inputs.delta_version }}
+        shell: bash
+        run: python3 deltas/apply.py
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: source/package.json
