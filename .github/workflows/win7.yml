@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "LOCKED Windows 7 version (only ${{ inputs.version }} is allowed)"
+        description: "Windows 7 version"
         type: string
         default: ""
       delta_files:
