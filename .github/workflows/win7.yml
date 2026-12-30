@@ -97,7 +97,7 @@ jobs:
           $expected = "1eb278eac5eecdfd1b8659c06d47b3d25035a98d19fe8bd4e371026e0a418983"
           $actual = (Get-FileHash -Algorithm SHA256 source/desktop/vendor/postgresql-win.zip).Hash.ToLower()
           if ($actual -ne $expected) { throw "PostgreSQL zip SHA256 mismatch" }
-          Expand-Archive -Path source/desktop/vendor/postgresql-win.zip -DestinationPath source/desktop/vendor/pgsql -Force
+          New-Item -ItemType Directory -Force source/desktop/vendor/pgsql | Out-Null; tar.exe -xf source/desktop/vendor/postgresql-win.zip -C source/desktop/vendor/pgsql; if ($LASTEXITCODE -ne 0) { throw "PostgreSQL extract failed" }
       - name: Download VC++ 2019 redistributable (signature-verified)
         shell: pwsh
         run: |
