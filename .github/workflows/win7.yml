@@ -10,6 +10,18 @@ on:
         description: "LOCKED Windows 7 version (only 3.16.69 is allowed)"
         type: string
         default: "3.16.69"
+      delta_files:
+        description: "Temporary queued delta zip names, comma separated"
+        type: string
+        default: ""
+      delta_version:
+        description: "Temporary queued delta target version"
+        type: string
+        default: ""
+      delta_win7_version:
+        description: "Temporary queued delta Win7 version"
+        type: string
+        default: ""
       source_ref:
         description: "LOCKED private source branch (only win7-3.16 is allowed)"
         type: string
@@ -49,6 +61,24 @@ jobs:
           token: ${{ secrets.SOURCE_TOKEN }}
           path: source
           persist-credentials: false
+      - name: Checkout queued deltas (temporary)
+        if: inputs.delta_files != ''
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
+          ref: tmp-deltas-70-74
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: deltas
+          persist-credentials: false
+      - name: Apply queued delta (temporary)
+        if: inputs.delta_files != ''
+        env:
+          DELTA_FILES: ${{ inputs.delta_files }}
+          DELTA_VERSION: ${{ inputs.delta_version }}
+          DELTA_WIN7_VERSION: ${{ inputs.delta_win7_version }}
+          DELTA_MODE: win7
+        shell: bash
+        run: python deltas/apply.py
       - name: Fix Wave panel filename case collisions (runner only)
         shell: pwsh
         working-directory: source
