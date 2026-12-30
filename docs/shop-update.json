@@ -1,12 +1,12 @@
 {
   "app": "molido-customer-shop",
   "url": "shop.html",
-  "version": "3.16.68",
+  "version": "3.16.69",
   "featuresFa": [
-    "9 کالای ایران‌کد با نام فارسی ترجمه روشن علامت‌دار، برند فارسی و دسته از منابع باز قانونی به بانک اجناس داخل برنامه اضافه شد؛ لیست کامل 8,520 کالا و 8,910 بارکد است",
-    "نام فارسی منبع‌دار به 2,606 بارکد رسید و نام ساختگی ساخته نشد"
+    "صندوق جمع‌وجور محک بدون بریدگی",
+    "۵۰ جنس روی فاکتور و جمع و تسویه در یک قاب"
   ],
-  "reasonFa": "ناصر گفت فقط ایران‌کد کامل کن و اسم فارسی بگذار؛ همه بارکدهای مانده یک‌به‌یک در منابع قانونی بررسی شد. دانلود آپدیت فقط با اجازه کاربر است.",
+  "reasonFa": "اصلاح طراحی صندوق روی ویندوز ۷؛ دانلود آپدیت فقط با اجازه کاربر است.",
   "algorithm": "Ed25519",
-  "signature": "wMwD7GhBY4Yh23jdA6qUBm/TsICNxaPHT05DqEFiowofpSifQkVnkfRlGUP9dRx4AiUmQVQpkA0kUIjKPq2UCw=="
+  "signature": "XVr6PnhvGp9o+HTchep3OIbbheUIPCFq1lwBWY2Y2di/JkgZHrh5iwmeWEfzw9tIEC5Wz7BVrrxC6vUiHSHDAw=="
 }
