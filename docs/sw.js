@@ -14,7 +14,7 @@
    relative to the registration scope, so a sub-path deployment works.
    Cache keys are canonical (query stripped): update.json checks with
    ?t=... and manifest variants never grow the cache. */
-const CACHE = 'molido-shell-v8-3.16.67';
+const CACHE = 'molido-shell-v8-3.16.68';
 const SHELL_FILES = [
   '',
   'index.html',
