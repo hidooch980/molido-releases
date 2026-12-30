@@ -6,10 +6,18 @@
    Update policy: a new worker WAITS; it takes over only when the app
    posts MOLIDO_UPDATE_NOW after the user allows download/install and
    the signed manifest verified. First install activates immediately
-   (no previous controller), which is the normal PWA path. */
-const CACHE = 'molido-shell-v7-3.16.65';
+   (no previous controller), which is the normal PWA path.
+   Offline after first install: install caches every shell HTML plus
+   the hashed JS/CSS/icon assets those pages reference (the first
+   visit's assets load before this worker controls the page, so
+   caching HTML alone left an offline blank page). All paths are
+   relative to the registration scope, so a sub-path deployment works.
+   Cache keys are canonical (query stripped): update.json checks with
+   ?t=... and manifest variants never grow the cache. */
+const CACHE = 'molido-shell-v8-3.16.66';
 const SHELL_FILES = [
   '',
+  'index.html',
   'mobile.html',
   'shop.html',
   'owner.html',
@@ -19,19 +27,48 @@ const SHELL_FILES = [
   'manifest-shop.webmanifest',
   'manifest-owner.webmanifest',
   'manifest-seller.webmanifest',
+  'icons/molido.svg',
+  'icons/molido-maskable.svg',
   'icons/molido-192.png',
   'icons/molido-512.png',
+  'icons/molido-maskable-512.png',
 ];
 const shellUrls = () => SHELL_FILES.map((f) => new URL(f, self.registration.scope).href);
+const canonical = (url) => {
+  const u = new URL(url);
+  u.search = '';
+  u.hash = '';
+  return u.href;
+};
+
+async function cacheShell(cache) {
+  const urls = shellUrls();
+  await Promise.all(urls.map((u) => cache.add(u).catch(() => undefined)));
+  // Discover and cache the hashed assets each shell page references,
+  // so the app opens offline right after the first install.
+  const assets = new Set();
+  for (const page of urls.filter((u) => u.endsWith('.html') || u.endsWith('/'))) {
+    try {
+      const res = await fetch(page, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const html = await res.clone().text();
+      await cache.put(canonical(page), res);
+      for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+        const ref = m[1];
+        if (!ref || ref.startsWith('data:') || ref.startsWith('blob:')) continue;
+        const abs = new URL(ref, page);
+        if (abs.origin !== self.location.origin) continue;
+        if (/\.(?:js|css|png|jpg|jpeg|webp|svg|ico|woff2?|webmanifest)$/.test(abs.pathname)) {
+          assets.add(canonical(abs.href));
+        }
+      }
+    } catch { /* one page must not block installability of the others */ }
+  }
+  await Promise.all([...assets].map((u) => cache.add(u).catch(() => undefined)));
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((c) =>
-      // Cache each shell file independently: one missing file must not
-      // block installability of the other apps.
-      Promise.all(shellUrls().map((u) => c.add(u).catch(() => undefined))),
-    ),
-  );
+  event.waitUntil(caches.open(CACHE).then(cacheShell));
 });
 
 self.addEventListener('message', (event) => {
@@ -72,38 +109,55 @@ self.addEventListener('fetch', (event) => {
   ) {
     return;
   }
-  // Signed update manifests and app HTML: always freshest first so a new
-  // signed version is seen at once; cache only as offline fallback.
+  // Signed update manifests: network only, never cached under their
+  // ?t=... check URL (that grew the cache on every check). Offline
+  // there is simply no update to offer.
+  if (url.pathname.endsWith('-update.json')) {
+    event.respondWith(
+      fetch(event.request).catch(() => new Response(
+        JSON.stringify({ ok: false, error: 'offline' }),
+        { status: 503, headers: { 'content-type': 'application/json' } },
+      )),
+    );
+    return;
+  }
+  // App HTML / navigation: freshest first, canonical cache key, and
+  // the cached shell as offline fallback (query-insensitive).
   if (
-    url.pathname.endsWith('-update.json') ||
+    event.request.mode === 'navigate' ||
     url.pathname.endsWith('.html') ||
     url.pathname.endsWith('/')
   ) {
+    const key = canonical(url.href);
     event.respondWith(
       fetch(event.request)
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(event.request, copy));
+            caches.open(CACHE).then((c) => c.put(key, copy));
           }
           return res;
         })
-        .catch(() => caches.match(event.request)),
+        .catch(async () => (await caches.match(key, { ignoreSearch: true }))
+          || caches.match(new URL('index.html', self.registration.scope).href)
+          || caches.match(new URL('', self.registration.scope).href)),
     );
     return;
   }
-  // Only same-origin static build assets and icons are cache-first.
+  // Only same-origin static build assets and icons are cache-first,
+  // under a canonical key so query variants cannot grow the cache.
   // Anything else (unknown paths, JSON data) goes to the network.
   if (!STATIC_EXT.test(url.pathname)) return;
+  const key = canonical(url.href);
   event.respondWith(
-    caches.match(event.request).then(
+    caches.match(key, { ignoreSearch: true }).then(
       (hit) =>
         hit ||
         fetch(event.request)
           .then((res) => {
             if (res.ok) {
               const copy = res.clone();
-              caches.open(CACHE).then((c) => c.put(event.request, copy));
+              caches.open(CACHE).then((c) => c.put(key, copy));
             }
             return res;
           })
