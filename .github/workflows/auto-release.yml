@@ -14,7 +14,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/auto-release.yml"
+      # workflow edits do not auto-release
       - ".release-trigger"
   workflow_dispatch:
     inputs:
@@ -128,7 +128,7 @@ jobs:
             else { const p=latest.split('.').map(Number); p[2]++; console.log(p.join('.')); }
           ")"
           BUILD=false
-          if [ "$GUIDE_ONLY" = "true" ]; then VERSION="$LATEST_VERSION"; fi
+          if [ -n "${{ inputs.delta_version }}" ]; then VERSION="${{ inputs.delta_version }}"; elif [ "$GUIDE_ONLY" = "true" ]; then VERSION="$LATEST_VERSION"; fi
           GUIDE=false
           if [ "$GUIDE_ONLY" = "true" ]; then GUIDE=true; elif [ "$SHA" != "$LAST_SHA" ] || [ "$FORCE" = "true" ]; then BUILD=true; GUIDE=true; fi
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
