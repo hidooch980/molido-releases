@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Published version (main and Win7)"
+        description: "Published main version (Win7 release is auto-discovered)"
         type: string
-        default: "3.16.0"
+        default: "3.16.74"
 permissions:
   contents: write
 jobs:
@@ -16,7 +16,7 @@ jobs:
       VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
-      - name: Update manifest and unified website from published releases
+      - name: Update manifests and unified website from published releases
         shell: bash
         run: |
           python3 - <<'PY'
@@ -30,45 +30,52 @@ jobs:
                   if a['name'].endswith(suffix):
                       return a
               raise SystemExit(f'No asset ending {suffix} in {tag}: {[a["name"] for a in assets]}')
+          rels = json.loads(subprocess.check_output(['gh','release','list','--repo',repo,'--limit','40','--json','tagName'], text=True))
+          win7_tags = [r['tagName'] for r in rels if re.match(r'^v[0-9.]+-win7\.[0-9]+$', r['tagName'])]
+          win7_tag = next((t for t in win7_tags if t.startswith(f'v{v}-win7.')), win7_tags[0] if win7_tags else None)
+          if not win7_tag:
+              raise SystemExit('No Win7 release tag found')
           main = asset(f'v{v}', '.exe')
-          win7 = asset(f'v{v}-win7.17', '.exe')
+          win7 = asset(win7_tag, '.exe')
           def sha(a):
               d = a.get('digest') or ''
-              return d.split(':',1)[1] if d.startswith('sha256:') else d
+              return (d.split(':',1)[1] if d.startswith('sha256:') else d).lower()
+          main_sha = sha(main)
+          win7_sha = sha(win7)
+          if not re.fullmatch(r'[0-9a-f]{64}', main_sha) or not re.fullmatch(r'[0-9a-f]{64}', win7_sha):
+              raise SystemExit(f'Invalid sha256 digest: main={main_sha} win7={win7_sha}')
+          win7_ver = win7_tag.lstrip('v')
           manifest = {
               'manifestVersion': 1,
               'product': 'MOLIDO Store',
               'updatedAt': datetime.date.today().isoformat(),
               'mainVersion': v,
               'mainUrl': main['url'],
-              'mainSha256': sha(main),
+              'mainSha256': main_sha,
               'mainSize': main['size'],
-              'win7Version': f'{v}-win7.17',
+              'win7Version': win7_ver,
               'win7Url': win7['url'],
-              'win7Sha256': sha(win7),
+              'win7Sha256': win7_sha,
               'win7Size': win7['size'],
           }
-          if not manifest['mainSha256'] or not manifest['win7Sha256']:
-              raise SystemExit(f"Missing digest: {main} {win7}")
-          with open('molido-installer-manifest.json','w',encoding='utf-8') as f:
-              json.dump(manifest,f,ensure_ascii=False,indent=2)
-              f.write('\n')
-          fa = v.translate(str.maketrans('0123456789','۰۱۲۳۴۵۶۷۸۹'))
-          path='docs/index.html'
-          html=open(path,encoding='utf-8').read()
-          html2=re.sub(r'https://github\.com/hidooch980/molido-releases/releases/download/v[0-9.]+-win7\.[0-9]+/[^"\' ]+\.exe', win7['url'], html)
-          html2=re.sub(r'[۰-۹]+\.[۰-۹]+\.[۰-۹]+-win7\.[0-9]+', f'{fa}-win7.17', html2)
-          if html2==html:
-              print('Website Win7 link/label unchanged (check pattern)')
-          open(path,'w',encoding='utf-8').write(html2)
-          print(json.dumps(manifest,indent=2))
+          payload = json.dumps(manifest, ensure_ascii=False, indent=2) + '\n'
+          for target in ('molido-installer-manifest.json', 'docs/molido-installer-manifest.json', 'molido-installer-manifest-win7.json'):
+              with open(target, 'w', encoding='utf-8') as f:
+                  f.write(payload)
+          fa = win7_ver.translate(str.maketrans('0123456789','۰۱۲۳۴۵۶۷۸۹'))
+          path = 'docs/index.html'
+          html = open(path, encoding='utf-8').read()
+          html2 = re.sub(r'https://github\.com/hidooch980/molido-releases/releases/download/v[0-9.]+-win7\.[0-9]+/[^"\' ]+\.exe', win7['url'], html)
+          html2 = re.sub(r'[۰-۹]+\.[۰-۹]+\.[۰-۹]+-win7\.[0-9]+', fa, html2)
+          open(path, 'w', encoding='utf-8').write(html2)
+          print(payload)
           PY
       - name: Commit manifest and website updates
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add molido-installer-manifest.json docs/index.html
+          git add molido-installer-manifest.json docs/molido-installer-manifest.json molido-installer-manifest-win7.json docs/index.html
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Update manifest and website Win7 for $VERSION"
+          git commit -m "Update manifests and website Win7 for $VERSION"
           git push

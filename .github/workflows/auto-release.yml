@@ -301,6 +301,8 @@ jobs:
           if ($latest -notmatch [regex]::Escape($env:VERSION)) { throw "latest.yml version mismatch" }
           $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
           "EXE_SHA256=$hash" | Out-File -Append $env:GITHUB_ENV
+          $size = (Get-Item $exe).Length
+          "EXE_SIZE=$size" | Out-File -Append $env:GITHUB_ENV
           Write-Host "Installer ready: $exe SHA256=$hash"
 
       - name: Publish GitHub release with auto-update assets
@@ -344,11 +346,31 @@ jobs:
           html=html.replace(/نسخه عمومی فعلی: [۰-۹.]+/g, m=>{ if(done) return m; done=true; return 'نسخه عمومی فعلی: '+fa; });
           fs.writeFileSync('releases/docs/index.html', html);
           fs.writeFileSync('releases/.release-state.json', JSON.stringify({lastBuiltSha:process.env.SOURCE_SHA, version:v}, null, 2)+'\n');
+          const prev = JSON.parse(fs.readFileSync('releases/molido-installer-manifest.json','utf8'));
+          const sha = (process.env.EXE_SHA256 || '').toLowerCase();
+          if (!/^[0-9a-f]{64}$/.test(sha)) throw new Error('Invalid EXE_SHA256: ' + sha);
+          const manifest = {
+            manifestVersion: 1,
+            product: 'MOLIDO Store',
+            updatedAt: new Date().toISOString().slice(0, 10),
+            mainVersion: v,
+            mainUrl: url,
+            mainSha256: sha,
+            mainSize: Number(process.env.EXE_SIZE || 0),
+            win7Version: prev.win7Version,
+            win7Url: prev.win7Url,
+            win7Sha256: prev.win7Sha256,
+            win7Size: prev.win7Size,
+          };
+          const out = JSON.stringify(manifest, null, 2) + '\n';
+          fs.writeFileSync('releases/molido-installer-manifest.json', out);
+          fs.writeFileSync('releases/docs/molido-installer-manifest.json', out);
+          fs.writeFileSync('releases/molido-installer-manifest-win7.json', out);
           "
           cd releases
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/index.html .release-state.json
+          git add docs/index.html .release-state.json molido-installer-manifest.json docs/molido-installer-manifest.json molido-installer-manifest-win7.json
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "Release $env:VERSION: direct download link and state"

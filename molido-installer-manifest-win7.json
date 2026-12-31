@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "product": "MOLIDO Store",
+  "updatedAt": "2026-12-31",
+  "mainVersion": "3.16.73",
+  "mainUrl": "https://github.com/hidooch980/molido-releases/releases/download/v3.16.73/molido-store-setup-3.16.73.exe",
+  "mainSha256": "1e759fb6360a35d0bb2d1e9eb00d213baaaac4b7d20881b892b01cfe247b12cd",
+  "mainSize": 251442170,
+  "win7Version": "3.16.71-win7.19",
+  "win7Url": "https://github.com/hidooch980/molido-releases/releases/download/v3.16.71-win7.19/molido-store-setup-3.16.71-win7.19.exe",
+  "win7Sha256": "a5eaf2a844a652fa6bbcdb6d1c8aa38b2e0d22968ccab23fa98137925f5d66e7",
+  "win7Size": 155172642
+}
