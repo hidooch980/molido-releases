@@ -26,14 +26,6 @@ on:
         description: "Rebuild guide only for latest version, no new release"
         type: boolean
         default: false
-      delta_files:
-        description: "Temporary queued delta zip names, comma separated"
-        type: string
-        default: ""
-      delta_version:
-        description: "Temporary queued delta target version"
-        type: string
-        default: ""
       source_ref:
         description: "Private source branch/ref to build"
         type: string
@@ -61,6 +53,7 @@ jobs:
       JWT_SECRET: ci-placeholder-secret-not-for-production-0123456789
       NODE_ENV: test
       CHECKPOINT_DISABLE: "1"
+      NODE_OPTIONS: "--max-old-space-size=4096"
     steps:
       - name: Checkout releases repo
         uses: actions/checkout@v4
@@ -88,22 +81,6 @@ jobs:
           token: ${{ secrets.SOURCE_TOKEN }}
           path: source
           persist-credentials: false
-      - name: Checkout queued deltas (temporary)
-        if: inputs.delta_files != ''
-        uses: actions/checkout@v4
-        with:
-          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
-          ref: tmp-deltas-70-74
-          token: ${{ secrets.SOURCE_TOKEN }}
-          path: deltas
-          persist-credentials: false
-      - name: Apply queued delta (temporary)
-        if: inputs.delta_files != ''
-        env:
-          DELTA_FILES: ${{ inputs.delta_files }}
-          DELTA_VERSION: ${{ inputs.delta_version }}
-        shell: bash
-        run: python3 deltas/apply.py
 
       - name: Decide whether to build and which version
         id: decide
@@ -128,7 +105,7 @@ jobs:
             else { const p=latest.split('.').map(Number); p[2]++; console.log(p.join('.')); }
           ")"
           BUILD=false
-          if [ -n "${{ inputs.delta_version }}" ]; then VERSION="${{ inputs.delta_version }}"; elif [ "$GUIDE_ONLY" = "true" ]; then VERSION="$LATEST_VERSION"; fi
+          if [ "$GUIDE_ONLY" = "true" ]; then VERSION="$LATEST_VERSION"; fi
           GUIDE=false
           if [ "$GUIDE_ONLY" = "true" ]; then GUIDE=true; elif [ "$SHA" != "$LAST_SHA" ] || [ "$FORCE" = "true" ]; then BUILD=true; GUIDE=true; fi
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
@@ -206,22 +183,6 @@ jobs:
           token: ${{ secrets.SOURCE_TOKEN }}
           path: source
           persist-credentials: false
-      - name: Checkout queued deltas (temporary)
-        if: inputs.delta_files != ''
-        uses: actions/checkout@v4
-        with:
-          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
-          ref: tmp-deltas-70-74
-          token: ${{ secrets.SOURCE_TOKEN }}
-          path: deltas
-          persist-credentials: false
-      - name: Apply queued delta (temporary)
-        if: inputs.delta_files != ''
-        env:
-          DELTA_FILES: ${{ inputs.delta_files }}
-          DELTA_VERSION: ${{ inputs.delta_version }}
-        shell: bash
-        run: python3 deltas/apply.py
 
       # Windows filesystems are case-insensitive: Wave10.tsx and wave10.ts
       # (waves 10-18) collide at checkout. Restore both blobs from git
@@ -255,8 +216,27 @@ jobs:
       - name: Stamp release version
         shell: pwsh
         run: |
-          node -e "const fs=require('fs');const p='source/desktop/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version=process.env.VERSION;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
+          node -e "const fs=require('fs');for (const p of ['source/package.json','source/desktop/package.json','source/apps/api/package.json','source/apps/web/package.json']) { const j=JSON.parse(fs.readFileSync(p,'utf8')); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n'); } const av='source/apps/web/src/app-version.ts'; if (fs.existsSync(av)) { const s=fs.readFileSync(av,'utf8').replace(/export const APP_VERSION = '[^']+';/, `export const APP_VERSION = '${process.env.VERSION}';`); fs.writeFileSync(av,s); }"
           Write-Host "Building version $env:VERSION"
+
+      - name: Bundle offline catalog WebP thumbnails (molido-catalog gh-pages)
+        uses: actions/checkout@v4
+        with:
+          repository: hidooch980/molido-catalog
+          ref: gh-pages
+          sparse-checkout: img
+          path: catalog-gh
+          persist-credentials: false
+
+      - name: Stage catalog thumbnails into desktop vendor
+        shell: pwsh
+        run: |
+          if (Test-Path catalog-gh/img) {
+            New-Item -ItemType Directory -Force source/desktop/vendor/catalog-img | Out-Null
+            Copy-Item -Recurse -Force catalog-gh/img/* source/desktop/vendor/catalog-img/
+            $cnt = (Get-ChildItem -Recurse -Filter *.webp source/desktop/vendor/catalog-img).Count
+            Write-Host "Staged $cnt offline catalog WebP thumbnails"
+          }
 
       - name: Install workspace dependencies
         working-directory: source
@@ -428,22 +408,6 @@ jobs:
           token: ${{ secrets.SOURCE_TOKEN }}
           path: source
           persist-credentials: false
-      - name: Checkout queued deltas (temporary)
-        if: inputs.delta_files != ''
-        uses: actions/checkout@v4
-        with:
-          repository: hidooch980/MOLIDO_RETAIL_SUPERMARKET
-          ref: tmp-deltas-70-74
-          token: ${{ secrets.SOURCE_TOKEN }}
-          path: deltas
-          persist-credentials: false
-      - name: Apply queued delta (temporary)
-        if: inputs.delta_files != ''
-        env:
-          DELTA_FILES: ${{ inputs.delta_files }}
-          DELTA_VERSION: ${{ inputs.delta_version }}
-        shell: bash
-        run: python3 deltas/apply.py
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: source/package.json
