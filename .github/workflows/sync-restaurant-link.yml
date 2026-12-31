@@ -50,6 +50,10 @@ jobs:
               /دانلود مستقیم اپلیکیشن اندروید مولیدو رستوران \(APK\) — نسخهٔ [۰-۹.]+/g,
               "دانلود مستقیم اپلیکیشن اندروید مولیدو رستوران (APK) — نسخهٔ " + fa
             );
+            html = html.replace(
+              /(<h2>مولیدو رستوران و کافه<\/h2>\s*<span class="ver">نسخه عمومی فعلی: )[۰-۹.]+/g,
+              "$1" + fa
+            );
             fs.writeFileSync(p, html);
           '
           if git diff --quiet -- docs/index.html; then
