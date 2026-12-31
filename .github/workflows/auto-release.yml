@@ -26,6 +26,10 @@ on:
         description: "Rebuild guide only for latest version, no new release"
         type: boolean
         default: false
+      stage_prerelease:
+        description: "Publish as Pre-release without updating latest.yml/manifests until verified"
+        type: boolean
+        default: false
       source_ref:
         description: "Private source branch/ref to build"
         type: string
@@ -216,7 +220,7 @@ jobs:
       - name: Stamp release version
         shell: pwsh
         run: |
-          node -e "const fs=require('fs');for (const p of ['source/package.json','source/desktop/package.json','source/apps/api/package.json','source/apps/web/package.json']) { const j=JSON.parse(fs.readFileSync(p,'utf8')); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n'); } const av='source/apps/web/src/app-version.ts'; if (fs.existsSync(av)) { const s=fs.readFileSync(av,'utf8').replace(/export const APP_VERSION = '[^']+';/, `export const APP_VERSION = '${process.env.VERSION}';`); fs.writeFileSync(av,s); }"
+          node -e "const fs=require('fs');for (const p of ['source/package.json','source/desktop/package.json','source/apps/api/package.json','source/apps/web/package.json']) { const j=JSON.parse(fs.readFileSync(p,'utf8')); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n'); } const av='source/apps/web/src/app-version.ts'; if (fs.existsSync(av)) { const s=fs.readFileSync(av,'utf8').replace(/export const APP_VERSION = '[^']+';/, 'export const APP_VERSION = ' + JSON.stringify(process.env.VERSION) + ';'); fs.writeFileSync(av,s); }"
           Write-Host "Building version $env:VERSION"
 
       - name: Bundle offline catalog WebP thumbnails (molido-catalog gh-pages)
@@ -289,6 +293,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          STAGE_PRERELEASE: ${{ inputs.stage_prerelease }}
         run: |
           $notes = @"
           # مولیدو فروشگاه $env:VERSION
@@ -304,14 +309,17 @@ jobs:
           $notes | Out-File -Encoding utf8 release-notes.md
           $exe = "source\desktop\release\molido-store-setup-$env:VERSION.exe"
           gh release view "v$env:VERSION" --repo "$env:GITHUB_REPOSITORY" *> $null
+          $isStage = "$env:STAGE_PRERELEASE" -eq "true"
+          $relFlag = if ($isStage) { "--prerelease" } else { "--latest" }
           if ($LASTEXITCODE -eq 0) {
             gh release upload "v$env:VERSION" $exe "$exe.blockmap" "source\desktop\release\latest.yml" --repo "$env:GITHUB_REPOSITORY" --clobber
-            gh release edit "v$env:VERSION" --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes.md --latest
+            gh release edit "v$env:VERSION" --repo "$env:GITHUB_REPOSITORY" --notes-file release-notes.md $relFlag
           } else {
-            gh release create "v$env:VERSION" $exe "$exe.blockmap" "source\desktop\release\latest.yml" --repo "$env:GITHUB_REPOSITORY" --title "MOLIDO Store $env:VERSION" --notes-file release-notes.md --latest
+            gh release create "v$env:VERSION" $exe "$exe.blockmap" "source\desktop\release\latest.yml" --repo "$env:GITHUB_REPOSITORY" --title "MOLIDO Store $env:VERSION" --notes-file release-notes.md $relFlag
           }
 
       - name: Update website download button and release state
+        if: ${{ inputs.stage_prerelease != true }}
         shell: pwsh
         run: |
           node -e "
