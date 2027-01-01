@@ -1,0 +1,8 @@
+# generated guide screenshots (embedded into guide HTML at build time)
+guide/shots/
+shots/
+# local build artifacts
+node_modules/
+dist/
+*.log
+.DS_Store
