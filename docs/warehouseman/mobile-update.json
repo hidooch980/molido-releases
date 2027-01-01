@@ -1,0 +1,12 @@
+{
+  "app": "molido-warehouse-app",
+  "url": "mobile.html",
+  "version": "3.16.69",
+  "featuresFa": [
+    "صندوق جمع‌وجور محک بدون بریدگی",
+    "۵۰ جنس روی فاکتور و جمع و تسویه در یک قاب"
+  ],
+  "reasonFa": "اصلاح طراحی صندوق روی ویندوز ۷؛ دانلود آپدیت فقط با اجازه کاربر است.",
+  "algorithm": "Ed25519",
+  "signature": "+PjX2blWLRjhKihkw9YdqK8IsxeKggL5oWITnBzzePosu0r0co9nLhL3A3ROiQZ7ZARWPK6i7iu3jcd20ELkCA=="
+}
